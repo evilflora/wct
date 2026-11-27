@@ -2,6 +2,19 @@
 
 WF.CHANGELOG = [
 	{
+		date: "2026/11/27 00:00:00", 
+		version: "44.1.4", 
+		text: [
+			`Added a new SHARE feature, this will create an image based on your STATS and MASTERY.`,
+			`You should get lesser warnings about "The cloud save was modified on another device after your last sync", this was caused by not taking account of the compression and upload time.`,
+			`New item from Baro Ki'teer.`,
+		],
+		items: {
+			"new": [ "Protea Immortal Skin" ],
+			"removed": [],
+		}
+	},
+	{
 		date: "2026/11/18 00:00:00", 
 		version: "44.1.4", 
 		text: [

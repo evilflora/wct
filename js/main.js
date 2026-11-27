@@ -51,6 +51,17 @@ document.addEventListener("DOMContentLoaded", async function () {
 	const logsOverlay             = getEl("logs-overlay");
 	const importApiOverlay        = getEl("import-api-overlay");
 	const lastUpload              = getEl("last-upload");
+	const shareOverlay            = getEl("share-overlay");
+	const shareUsePlayerThemeCb   = getEl("opt-share-use-player-theme");
+	const sharePreviewImg         = getEl("share-preview-img");
+	const shareStatusText         = getEl("share-status-text");
+	const shareDownloadBtn        = getEl("btn-share-download");
+
+	let shareModulePromise = null;
+	let shareViewer = null;
+	let currentShareBlob = null;
+	let currentShareDataUrl = "";
+	let shareRenderSeq = 0;
 
 	const toggleOverlay = (overlay, show) => overlay.classList.toggle("visible", show);
 	
@@ -600,6 +611,107 @@ document.addEventListener("DOMContentLoaded", async function () {
 	function closeStats() {
 		toggleOverlay(statsOverlay, false);
 	}
+
+	async function loadShareModule() {
+		shareModulePromise ??= import("./share.min.js").catch((err) => {
+			shareModulePromise = null;
+			throw err;
+		});
+		const mod = await shareModulePromise;
+
+		if (!shareViewer && typeof mod.createFullscreenViewerController === "function") {
+			shareViewer = mod.createFullscreenViewerController({
+				viewerEl: getEl("share-fullscreen-viewer"),
+				stageEl: getEl("share-fullscreen-stage"),
+				imgEl: getEl("share-fullscreen-img"),
+				closeBtnEl: getEl("btn-share-fullscreen-close"),
+			});
+		}
+		return mod;
+	}
+
+	function closeShare() {
+		shareViewer?.close();
+		toggleOverlay(shareOverlay, false);
+	}
+
+	async function refreshSharePreview() {
+		const seq = ++shareRenderSeq;
+		shareDownloadBtn.disabled = true;
+		sharePreviewImg.classList.add("hidden");
+		shareStatusText.classList.remove("hidden");
+		shareStatusText.textContent = "Generating preview...";
+
+		try {
+			const mod = await loadShareModule();
+			if (typeof mod.generateShareImage !== "function" || typeof mod.blobToDataUrl !== "function") {
+				throw new TypeError("Share module exports are missing");
+			}
+			const blob = await mod.generateShareImage({
+				wf: WF,
+				usePlayerTheme: Boolean(shareUsePlayerThemeCb?.checked),
+			});
+			const dataUrl = await mod.blobToDataUrl(blob);
+			if (seq !== shareRenderSeq) return;
+
+			currentShareBlob = blob;
+			currentShareDataUrl = dataUrl;
+			sharePreviewImg.src = dataUrl;
+			sharePreviewImg.classList.remove("hidden");
+			shareStatusText.classList.add("hidden");
+			shareDownloadBtn.disabled = false;
+		} catch (err) {
+			if (seq !== shareRenderSeq) return;
+			currentShareBlob = null;
+			currentShareDataUrl = "";
+			shareStatusText.textContent = "Could not generate the share image.";
+			WF.logs?.AddLog?.("Share preview generation failed", "error", err);
+			WF.toast?.show?.("Could not generate the share image", { type: "error" });
+		}
+	}
+
+	async function openShare() {
+		if (shareUsePlayerThemeCb && shareUsePlayerThemeCb.dataset.initialized !== "1") {
+			shareUsePlayerThemeCb.checked = true;
+			shareUsePlayerThemeCb.dataset.initialized = "1";
+		}
+		toggleOverlay(shareOverlay, true);
+		await refreshSharePreview();
+	}
+
+	getEl("btn-stats-share").addEventListener("click", openShare);
+	getEl("btn-share-close").addEventListener("click", closeShare);
+	shareOverlay.addEventListener("click", (event) => {
+		if (event.target === shareOverlay) closeShare();
+	});
+
+	shareUsePlayerThemeCb?.addEventListener("change", () => {
+		if (shareOverlay.classList.contains("visible")) {
+			refreshSharePreview();
+		}
+	});
+
+	shareDownloadBtn?.addEventListener("click", async () => {
+		if (!currentShareBlob) return;
+		try {
+			const mod = await loadShareModule();
+			if (typeof mod.downloadShareBlob === "function") {
+				mod.downloadShareBlob(currentShareBlob);
+			}
+		} catch (err) {
+			WF.logs?.AddLog?.("Share image download failed", "error", err);
+			WF.toast?.show?.("Could not download the share image", { type: "error" });
+		}
+	});
+
+	sharePreviewImg?.addEventListener("click", async () => {
+		if (!currentShareDataUrl) return;
+		const mod = await loadShareModule();
+		if (typeof mod.createFullscreenViewerController === "function" && !shareViewer) {
+			await loadShareModule();
+		}
+		shareViewer?.open(currentShareDataUrl);
+	});
 
 	getEl("btn-stats-toggle").addEventListener("click", openStats);
 	getEl("btn-stats-close").addEventListener("click", closeStats);

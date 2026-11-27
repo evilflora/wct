@@ -38,6 +38,7 @@ const PRECACHE_URLS = [
   "js/min/undo.min.js",
   "js/min/render.min.js",
   "js/min/main.min.js",
+  "js/min/share.min.js",
 ];
 
 self.addEventListener("install", (event) => {

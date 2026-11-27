@@ -1,4 +1,4 @@
-// Generated with "generate.html" on 2026-11-17 11:52:47 ET in 118.50ms - 19517 items source, 10490 lines created.
+// Generated with "generate.html" on 2026-11-27 11:11:13 ET in 169.90ms - 19517 items source, 10491 lines created.
 // Dont change this by hand, use my "generated.html" and download "all.json" from WFCD, or for custom data, use "js/generate/custom_data.js".
 // If you don't know what you're doing, PLEASE do nothing.
 WF.data = WF.data || [];
@@ -6992,6 +6992,7 @@ WF.data.push(
 	{ item_name: "/Lotus/Types/Game/QuartersWallpapers/CorpusWallpaper", display_name: {"en":"Profit And Power Stencil"}, category: "ship_decoration", type: null },
 	{ item_name: "/Lotus/Types/Items/ShipDecos/Vignettes/Enemies/ArachnoidCamperAFItem", display_name: {"en":"Profit-Taker Orb Articula"}, category: "articula", type: null },
 	{ item_name: "/Lotus/Types/Items/ShipDecos/ResourceDecoItemCetusWispTwitch", display_name: {"en":"Prominence Wisp Totem"}, category: "ship_decoration", type: null },
+	{ item_name: "/Lotus/Upgrades/Skins/Odalisk/ProteaImmortalSkin", display_name: {"en":"Protea Immortal Skin"}, category: "skin_warframe", type: "Skin", skin_type: "Skin" },
 	{ item_name: "/Lotus/Upgrades/Skins/Odalisk/OdaliskAlt2Helmet", display_name: {"en":"Protea Mavv Helmet"}, category: "skin_helmet", type: null },
 	{ item_name: "/Lotus/Types/Items/ShipDecos/TarotCardProtea", display_name: {"en":"Protea Prex"}, category: "fragment", type: "prex", fragment_category: "warframe" },
 	{ item_name: "/Lotus/Upgrades/Skins/Odalisk/OdaliskAltHelmet", display_name: {"en":"Protea Telema Helmet"}, category: "skin_helmet", type: null },

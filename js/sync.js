@@ -28,6 +28,7 @@ let _lastKnownRemoteAt = Number(localStorage.getItem(LAST_PUSH_DATE)) || 0;
 
 const PUSH_COOLDOWN_MS = 10000;
 const PULL_COOLDOWN_MS = 10000;
+const PUSH_THRESHOLD = 5000; // avoid unnecessary ERROR_REMOTE_AHEAD error messages, must be lesser than PUSH_COOLDOWN_MS
 
 window.WF = window.WF || {};
 
@@ -117,7 +118,7 @@ WF.sync = {
       if (!force) {
         const remoteInfo = await this.checkRemoteVersion(syncKey);
         const remoteAt = remoteInfo ? remoteInfo.updatedAt : 0;
-        if (remoteAt > 0 && remoteAt > _lastKnownRemoteAt) throw new Error(ERROR_REMOTE_AHEAD);
+        if (remoteAt > 0 && remoteAt > (_lastKnownRemoteAt + Math.min(PUSH_THRESHOLD, PUSH_COOLDOWN_MS))) throw new Error(ERROR_REMOTE_AHEAD);
       }
 
       await setDoc(docRef, {

@@ -68,6 +68,7 @@
 					<h1>Warframe Completion Tracker</h1>
 					<div class="btn-group">
 						<button id="btn-update-toggle"	class="info-toggle-btn hidden" aria-label="Open update" >[&#x2B07;]</button>
+						<button id="btn-stats-share"		class="info-toggle-btn" aria-label="Share stats"	 >[&#x21AA;] SHARE</button>
 						<button id="btn-sync-toggle"		class="info-toggle-btn" aria-label="Open sync"	 >[&#9823;] SYNC</button>
 						<button id="btn-stats-toggle"	 class="info-toggle-btn" aria-label="Open stats"	>[&gt;&gt;] STATS</button>
 						<button id="btn-info-toggle"		class="info-toggle-btn" aria-label="Open news"	 >[?] NEWS</button>
@@ -361,6 +362,44 @@
 					</form>
 				</div>
 			</div>
+		</div>
+	</div>
+<div id="share-overlay" class="info-overlay">
+		<div class="info-modal share-modal">
+			<div class="info-modal-header">
+				<h2>[&#x21AA;] Share</h2>
+				<button id="btn-share-close" class="info-close-btn" aria-label="Close share">&times;</button>
+			</div>
+			<div class="info-modal-body share-modal-body">
+				<div class="option_line">
+					<label class="option-row">
+						<input type="checkbox" id="opt-share-use-player-theme" checked>
+						<span>Use custom theme instead of default theme</span>
+					</label>
+				</div>
+				<section>
+					<h3>Explanations</h3>
+					<p>For fullscreen, click on the image.</p>
+				</section>
+				<div id="share-preview-box" class="share-preview-box">
+					<p id="share-status-text" class="share-status-text">Generating preview...</p>
+					<img id="share-preview-img" class="share-preview-img hidden" alt="Generated progress share card" title="Click to view full screen and pan">
+				</div>
+			</div>
+			<div class="info-modal-footer share-modal-footer">
+				<button type="button" id="btn-share-download" class="toolbar-btn-main" disabled>
+					<span class="btn-icon">&#8595;</span> Download PNG
+				</button>
+			</div>
+		</div>
+	</div>
+	<div id="share-fullscreen-viewer" class="share-fullscreen-viewer hidden" role="dialog" aria-modal="true" aria-label="Full screen share image viewer">
+		<div class="share-fullscreen-toolbar">
+			<span class="share-fullscreen-hint">Drag to pan</span>
+			<button type="button" id="btn-share-fullscreen-close" class="info-close-btn" aria-label="Close full screen viewer">&times;</button>
+		</div>
+		<div id="share-fullscreen-stage" class="share-fullscreen-stage">
+			<img id="share-fullscreen-img" class="share-fullscreen-img" draggable="false" alt="Full screen progress share card">
 		</div>
 	</div>
 	<script src="js/min/toast.min.js" defer></script>
