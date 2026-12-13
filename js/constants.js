@@ -28,7 +28,7 @@ WF.CATEGORY = {
 	articula:						{ name: "articula",						label: "Articulas"					, description: "Equipement / Orbiter / Decorate" },	
 	atagraph:						{ name: "atagraph",						label: "Atagraph"						, description: "Mods / Atagraph" },
 	atomicycle:         { name: "atomicycle",         label: "Atomicycle"         , description: "Zariman / Dormizone" },
-	bobblehead:					{ name: "bobblehead",					label: "Noggle Statue"			, description: "Equipement / Orbiter / Decorate" },			
+	bobblehead:					{ name: "bobblehead",					label: "Noggle Statue"			, description: "Equipement / Orbiter / Decorate" },	
 	challenge:					{ name: "challenge",					label: "Challenges"					, description: "Profile / Challenges" },
 	color_palette:			{ name: "color_palette",			label: "Color Palette"			, description: "Equipement / Warframe / Appearance" },
 	companion:					{ name: "companion",					label: "Companions"					, description: "Profile / Equipement" },
