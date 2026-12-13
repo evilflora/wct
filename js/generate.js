@@ -58,6 +58,13 @@ document.addEventListener("DOMContentLoaded", function () {
     return new Date().toISOString().slice(0, 10).replace(/-/g, "_");
   }
 
+  const compareByName = (a, b) => {
+    const la = a.name.toLowerCase();
+    const lb = b.name.toLowerCase();
+    if (la < lb) return -1;
+    if (la > lb) return 1;
+    return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+  };
 
   // fetch() wrapper with timeout and HTTP status validation
   async function fetchJson(url, options = {}) {
@@ -137,21 +144,20 @@ document.addEventListener("DOMContentLoaded", function () {
     const files = await listSourceFiles();
     if (!files.length) throw new Error(`No JSON files found in "${REPO_PATH}"`);
 
-    const slots = new Array(files.length).fill(null); // one slot per file keeps the merge order stable
+    const results = []; // completion order is arbitrary, it is sorted once every download has finished
     const failed = [];
     let nextIndex = 0;
     let done = 0;
 
     async function worker() {
       while (nextIndex < files.length) {
-        const index = nextIndex++;
-        const entry = files[index];
+        const entry = files[nextIndex++];
         setStatus(`Fetching ${Math.min(done + 1, files.length)}/${files.length}: ${entry.name}`);
 
         try {
           const content = await fetchJson(entry.download_url);
           if (Array.isArray(content)) {
-            slots[index] = content.map(cleanItem);
+            results.push({ name: entry.name, items: content.map(cleanItem) });
           } else {
             failed.push(`${entry.name} (not a JSON array, skipped)`);
           }
@@ -167,9 +173,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     await Promise.all(Array.from({ length: Math.min(FETCH_CONCURRENCY, files.length) }, worker));
 
+    // Enforce a stable alphabetical order regardless of download completion order (diff-friendly for WinMerge)
+    results.sort(compareByName);
+    failed.sort();
+
     const merged = [];
-    for (const slot of slots) {
-      if (slot) for (const item of slot) merged.push(item); // push loop avoids call-stack limits of spread on huge arrays
+    for (const { items } of results) {
+      for (const item of items) merged.push(item); // push loop avoids call-stack limits of spread on huge arrays
     }
 
     return { merged, total: files.length, failed };
