@@ -340,17 +340,17 @@
 					<p>You can retreive some informations from your public profile to save time. Unfornulately it is NOT an One step process.</p>
 					<p>The process will be similar as <a href="https://browse.wf/profile" target="_blank">browse.wf/profile</a>, by following the steps below you will be able to download your public data and merge your records.</p>
 					<p class="alert">DO NOT TRY RANDOM ACCOUNT IDs OR YOU WILL BE IP BANNED FOR A FEW HOURS AFTER A FEW WRONG TRIES, MEANING YOU WILL NOT BE ABLE TO LOG IN TO WARFRAME (I tried ... your account will not be banned)</p>
-					<p>Step 1 - get your <b>ACCOUNTID</b>:</p>
+					<p>Step 1 - get your <b>ACCOUNTID</b> (Update 45):</p>
 					<ul>
-						<li><p>select a mission and cancel during the countdown</p></li>
-						<li><p>press at the same time WINDOWS + R keys and paste "%localappdata%"</p></li>
-						<li><p>open the folder "Warframe" then the file "EE.log"</p></li>
-						<li><p>search "OnSquadVote" and copy the value that is 24 characters long</p></li>
+						<li><p>the old method was removed; play any 1999 mission (if you have access to it, you can leave it as soon as the mission is loaded)</p></li>
+						<li><p>press at the same time the Windows + R keys and paste "%localappdata%"</p></li>
+						<li><p>open the "Warframe" folder, then the file "EE.log" (you might not see the file extension)</p></li>
+						<li><p>search "as original hub squad member" and copy the value that is 24 characters long right before it</p></li>
 					</ul>
 					<p>Step 2 - download your <b>profile file</b>:</p>
 					<ul>
 						<li><p>paste your ACCOUNTID and click the button, your public profile opens in a new tab</p></li>
-						<li><p>save the page content as a <b>.json</b> file</p></li>
+						<li><p>save the page content as a <b>.txt</b> or <b>.json</b> file</p></li>
 					</ul>
 					<form>
 						<p>Paste the value in <input id="accountid" class="sync-key" type="password" placeholder="24 characters key" maxlength="24" minlength="24" pattern="[0-9a-f]{24}" autocomplete="off" spellcheck="false" autocapitalize="off"></p>
@@ -358,7 +358,7 @@
 					</form>
 					<p><br>Step 3 - select the saved file:</p>
 					<form>
-						<p><input id="profile-file" type="file" accept=".json,application/json"></p>
+						<p><input id="profile-file" type="file" accept=".txt,.json"></p>
 						<button type="button" id="btn-import-api-read" class="toolbar-btn-main" aria-label="Read profile file">START MERGE</button>
 					</form>
 				</div>

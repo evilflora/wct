@@ -7,6 +7,7 @@ WF.exportImport = (function () {
   const MAX_PROFILE_FILE_BYTES = 2 * 1024 * 1024; // Reject unreasonably large files
   const MAX_SKILL_LEVEL = 10;
   const CHALLENGE_PREFIX = "/Lotus/Types/Challenges/";
+  const FACTION_UPGRADES = "/Lotus/Types/Challenges/FactionUpgrades/";
 
   const HONORIA_MAP = Object.freeze({
     FromOnHigh: "FromOnHighTitle",
@@ -24,6 +25,7 @@ WF.exportImport = (function () {
     Kill100InMission: "Kills100Title",
     NoWitnesses: "StealthKills100Title",
     Mercenary2: "Mercenary5InvasionsTitle", // i'm not 100% sure
+    DetectiveCompletionTitleChallenge: "DetectiveModeAllTitle",
   });
 
   const RANK_RULES = Object.freeze([
@@ -138,9 +140,28 @@ WF.exportImport = (function () {
       return index >= 0 && wantedNames.has(name.slice(index));
     });
   }
+  
+  function normalizeChallengePath(rawName) {
+    if (typeof rawName !== "string" || !rawName) return "";
+    // Normalize relative "Lotus/..." faction upgrade paths so both leading-slash and bare forms match.
+    if (rawName.startsWith("Lotus/Types/Challenges/FactionUpgrades/")) {
+      return `/${rawName}`;
+    }
+    return rawName;
+  }
+
+  function resolveChallengeKey(normalizedName) {
+    if (normalizedName.startsWith(FACTION_UPGRADES)) {
+      return normalizedName.slice(FACTION_UPGRADES.length);
+    }
+    if (normalizedName.startsWith(CHALLENGE_PREFIX)) {
+      return normalizedName.slice(CHALLENGE_PREFIX.length);
+    }
+    return null;
+  }
 
   function resolveChallengeItems(challengeProgress) {
-    if (!Array.isArray(challengeProgress)) return [];
+    if (!Array.isArray(challengeProgress) || !Array.isArray(WF?.data)) return [];
 
     const progressByName = new Map();
     for (const entry of challengeProgress) {
@@ -150,11 +171,12 @@ WF.exportImport = (function () {
     if (progressByName.size === 0) return [];
 
     return WF.data.filter((item) => {
-      const name = item?.item_name;
-      if (!name.startsWith(CHALLENGE_PREFIX)) return false;
+      const normalizedName = normalizeChallengePath(item?.item_name);
+      const challengeKey = resolveChallengeKey(normalizedName);
+      if (!challengeKey) return false;
 
-      const progress = progressByName.get(name.slice(CHALLENGE_PREFIX.length));
-      const unlockAt = Number(item.unlockAt); // Stored as a string in WF.data
+      const progress = progressByName.get(challengeKey);
+      const unlockAt = Number(item?.unlockAt); // Stored as a string in WF.data
       return progress !== undefined && Number.isFinite(unlockAt) && progress >= unlockAt;
     });
   }

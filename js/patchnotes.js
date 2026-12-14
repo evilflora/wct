@@ -2,10 +2,24 @@
 
 WF.CHANGELOG = [
 	{
+		date: "2026/12/14 00:00:00", 
+		version: "45.0.0", 
+		text: [
+			`Added missing Honorias and Incarnon weapons.`,
+			`OPTION / IMPORT FROM WARFRAME was updated, update 45 changed the method to get your ACCOUNTID.`,
+			`New codex entries from Update 45 can now be imported, also for new Honoria and for Fornax Ante challenges.`,
+			`Total Mastery XP might be incorrect for those who checked Fornax missions; it'll be fixed when data from the wiki is updated (I was unable to find these values by myself).`,
+		],
+		items: {
+			"new": [ "Biz's Business Partner","Demon of the Sump","Nami Solo (0/4)","Nami Solo (4/4)","Obex (0/4)","Obex (4/4)","Prisma Obex (0/4)","Prisma Obex (4/4)","Sibear (0/4)","Sibear (4/4)","Sump Captor","The Charitable","The Hunra's Most Wanted","This Towns Not Big Enough For","Thorn in Hunra's Side","View from the Top" ],
+			"removed": [ "Brysko Glyph - Bright","Brysko Glyph - Dark","Brysko Quarryhunter Glyph - Bright","Brysko Quarryhunter Glyph - Dark","Kullervo Prime Glyph - Bright","Kullervo Prime Glyph - Dark" ],
+		}
+	},
+	{
 		date: "2026/12/13 00:00:00", 
 		version: "45.0.0", 
 		text: [
-			`Adding some of the new items from the Tau update.`,
+			`Added some of the new items from the Tau update.`,
 			`Added "Fornax Ante" in COLLECTIBLE, "Atomicycle" in OTHER and "Stencil" in DECORATIONS.`,
 		],
 		items: {

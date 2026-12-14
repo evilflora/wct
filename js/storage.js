@@ -5,7 +5,7 @@ WF.storage = (function () {
   const ARCHIVE_KEY = "wf_checklist_archived_progress";
   const VERSION_KEY = "wf_checklist_current_version";
 
-  const MIGRATION_VERSIONS = [20261003000000, 20261010000000, 20261020000000, 20261024000000];
+  const MIGRATION_VERSIONS = [20261003000000, 20261010000000, 20261020000000, 20261024000000, 20261214000000];
   const MIGRATIONS_PATH = "../migrations/min/";
   const loadedMigrations = new Map();
 
