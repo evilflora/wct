@@ -270,6 +270,9 @@ WF.exportImport = (function () {
     if (!pendingMerge || pendingMerge.items.length === 0) return 0;
 
     const names = pendingMerge.items.map((item) => item.item_name);
+
+    // Record the merge as a single undo entry BEFORE mutating the stored progress
+    WF.undo.record(names, true);
     WF.storage.setOwnedBulk(names, true);
     WF.logs.AddLog(`Public profile merge applied: ${names.length} item(s) set as owned.`);
     pendingMerge = null;

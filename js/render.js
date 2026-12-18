@@ -176,7 +176,7 @@ WF.render = (function () {
     const resultsEl = getSidebarSearchResultsEl();
     renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems);
 
-    if (sidebarSearchQuery.trim().length < SIDEBAR_SEARCH_MIN_LENGTH) {
+    if (sidebarSearchQuery.length < SIDEBAR_SEARCH_MIN_LENGTH) {
       resultsEl.classList.remove("visible");
       return;
     }
@@ -189,7 +189,7 @@ WF.render = (function () {
     resultsEl.textContent = "";
     const progress = WF.storage.load();
 
-    const query = sidebarSearchQuery.trim().toLowerCase();
+    const query = sidebarSearchQuery.toLowerCase();
     if (query.length < SIDEBAR_SEARCH_MIN_LENGTH) return;
 
     const allMatches = WF.data.filter((item) => (includeFounder || !item.founder) && (includePvpItems || !item.conclave) && item.display_name.en.toLowerCase().includes(query));
@@ -575,47 +575,68 @@ WF.render = (function () {
     return `${entry.count} item(s) set to ${entry.restoreTo ? "checked" : "unchecked"}${details}`;
   }
 
-  function applyUndoState(btn) {
+  function applyHistoryState(btn, label, count, entry) {
     if (!btn) return;
 
-    const count = WF.undo.size();
     btn.classList.toggle("hidden", count === 0);
-    btn.textContent = `Undo (${count})`;
+    btn.textContent = `${label} (${count})`;
 
-    if (count > 0 && !isTouchOnly()) btn.dataset.tooltip = `Undo: ${describeUndoEntry(WF.undo.peek())}`;
+    if (count > 0 && entry && !isTouchOnly()) btn.dataset.tooltip = `${label}: ${describeUndoEntry(entry)}`;
     else delete btn.dataset.tooltip;
+  }
+
+  function applyUndoState(btn) {
+    applyHistoryState(btn, "Undo", WF.undo.size(), WF.undo.peek());
+  }
+
+  function applyRedoState(btn) {
+    applyHistoryState(btn, "Redo", WF.undo.redoSize(), WF.undo.peekRedo());
   }
 
   function refreshUndoButton() {
     applyUndoState(document.getElementById("btn-undo"));
+    applyRedoState(document.getElementById("btn-redo"));
   }
 
-  function handleUndo() {
+  function runHistoryAction({ label, pastTense, peek, apply }) {
     try {
-      const next = WF.undo.peek();
+      const entry = peek();
 
       document.getElementById("global-tooltip")?.classList.remove("visible");
 
-      const restored = WF.undo.undoLast();
-      if (next && restored > 0) {
-        const message = `Undone: ${describeUndoEntry(next)}.`;
-        WF.logs.AddLog(message);
-      }
+      const restored = apply();
+      if (entry && restored > 0) WF.logs.AddLog(`${pastTense}: ${describeUndoEntry(entry)}.`);
       renderAll();
     } catch (err) {
-      WF.logs.AddLog(`Undo failed`, "error", err);
-      WF.toast.show("Undo failed", { type: "error" });
+      WF.logs.AddLog(`${label} failed`, "error", err);
+      WF.toast.show(`${label} failed`, { type: "error" });
     }
   }
 
-  function buildUndoButton(container) {
+  function handleUndo() {
+    runHistoryAction({ label: "Undo", pastTense: "Undone", peek: () => WF.undo.peek(), apply: () => WF.undo.undoLast() });
+  }
+
+  function handleRedo() {
+    runHistoryAction({ label: "Redo", pastTense: "Redone", peek: () => WF.undo.peekRedo(), apply: () => WF.undo.redoLast() });
+  }
+
+  function buildHistoryButton(container, { id, onClick, applyState }) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.id = "btn-undo";
+    btn.id = id;
     btn.className = "bulk-toggle-btn hidden";
-    btn.addEventListener("click", handleUndo);
+    btn.addEventListener("click", onClick);
     container.appendChild(btn);
-    applyUndoState(btn);
+    applyState(btn);
+  }
+
+  function buildUndoButton(container) {
+    buildHistoryButton(container, { id: "btn-undo", onClick: handleUndo, applyState: applyUndoState });
+  }
+
+  function buildRedoButton(container) {
+    buildHistoryButton(container, { id: "btn-redo", onClick: handleRedo, applyState: applyRedoState });
   }
 
   window.addEventListener("wf:undo-changed", refreshUndoButton);
@@ -924,7 +945,7 @@ WF.render = (function () {
     const items = getFilteredPool(typeBase, filters, null);
     const visibleItems = hideChecked ? items.filter((item) => !progress[item.item_name]) : items;
 
-    const query = searchQuery.trim().toLowerCase();
+    const query = searchQuery.toLowerCase();
     const searchedItems = query ? visibleItems.filter((item) => item.display_name.en.toLowerCase().includes(query)) : visibleItems;
 
     buildProgressBar(zone, searchedItems, progress);
@@ -934,6 +955,7 @@ WF.render = (function () {
     buildBulkActions(actionsRow, searchedItems, progress);
     buildHideCheckedToggle(actionsRow);
     buildUndoButton(actionsRow);
+    buildRedoButton(actionsRow);
     buildSearchCluster(actionsRow);
     zone.appendChild(actionsRow);
 

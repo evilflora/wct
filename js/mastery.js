@@ -6,7 +6,7 @@ const MASTERY_BREAKDOWN_GROUPS = [
 		{ label: "Primary Weapons",					category: "total", match: (item) => item.category === WF.CATEGORY.weapon.name && item.type === WF.TYPES.weapon.primary	 && item.weapon_category === WF.TYPES.weapon_category.normal },
 		{ label: "Secondary Weapons",				category: "total", match: (item) => item.category === WF.CATEGORY.weapon.name && item.type === WF.TYPES.weapon.secondary && item.weapon_category === WF.TYPES.weapon_category.normal },
 		{ label: "Melee Weapons",						category: "total", match: (item) => item.category === WF.CATEGORY.weapon.name && item.type === WF.TYPES.weapon.melee },
-		{ label: "Kitguns",									category: "total", match: (item) => item.category === WF.CATEGORY.weapon.name && item.type === WF.TYPES.weapon.secondary && item.weapon_category === WF.TYPES.weapon_category.kitgun },
+		{ label: "Kitguns",									category: "total", match: (item) => item.category === WF.CATEGORY.weapon.name && item.type.includes(WF.TYPES.weapon.secondary) && item.weapon_category === WF.TYPES.weapon_category.kitgun },
 	],
 	[
 		{ label: "Missions",								category: "mission", match: (item) => item.category === WF.CATEGORY.node.name && item.node_difficulty === WF.TYPES.node_difficulty.normal },

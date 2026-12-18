@@ -1097,7 +1097,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 	getEl("btn-item-list-merge").addEventListener("click", () => {
 		try {
 			const count = WF.exportImport.applyPendingMerge();
-			WF.undo.clear();
 			WF.render.renderAll();
 			WF.mastery.render();
 			WF.toast.show(`Merge successful: ${count} item(s) set as owned.`, { type: "success" });
