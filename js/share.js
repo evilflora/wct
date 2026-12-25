@@ -153,6 +153,10 @@ function loadActiveOptionItems(wf) {
         prefix: "Conclave items: ",
         state: Boolean(options.includePvpItems) ? "Enabled" : "Disabled",
       },
+      {
+        prefix: "Broken Codex: ",
+        state: Boolean(options.includeBrokenCodex) ? "Enabled" : "Disabled",
+      },
     ];
   } catch (err) {
     wf?.logs?.AddLog?.("Share: could not load WF options", "error", err);

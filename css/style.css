@@ -10,7 +10,7 @@
 	--item-owned: #1a140c;
 	--item-owned-hover: #413110;
 	--accent-red: #ff5b6b;
-	--sidebar-width: 210px;
+	--sidebar-width: 220px;
 	--font-ui: "Bahnschrift", "Segoe UI Semibold", "Arial Narrow", sans-serif;
 
 	--scrim-modal: rgb(0 0 0 / 0.65);
@@ -200,6 +200,8 @@ ul {
 	align-items: center;
 	gap: 8px;
 	margin-left: auto;
+	margin-top: -7px;
+	margin-bottom: 7px;
 }
 
 .search-wrap {

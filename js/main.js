@@ -22,40 +22,41 @@ document.addEventListener("DOMContentLoaded", async function () {
 	const NUMBER_FORMAT = new Intl.NumberFormat();
 	const formatNumber = (value) => NUMBER_FORMAT.format(Number(value) || 0);
 
-	const sidebar									= getEl("sidebar");
-	const sidebarOverlay					= getEl("sidebar-overlay");
-	const sidebarToggleBtn        = getEl("btn-sidebar-toggle");
-	const syncOverlay							= getEl("sync-overlay");
-	const syncKey									= getEl("sync-key");
-	const syncActionBtn						= getEl("btn-sync-action");
-	const syncPushBtn							= getEl("btn-sync-push");
-	const syncPullBtn							= getEl("btn-sync-pull");
-	const syncDisconnectBtn				= getEl("btn-sync-disconnect");
-	const syncDeleteBtn						= getEl("btn-sync-delete");
-	const infoOverlay							= getEl("info-overlay");
-	const statsOverlay						= getEl("stats-overlay");
-	const optionsOverlay					= getEl("options-overlay");
-	const deleteBtn								= getEl("btn-delete-data");
-	const changelogList						= getEl("info-changelog-list");
-	const includeOptionsCheckbox	= getEl("opt-include-options-in-export");
-	const includeSyncKeyCheckbox	= getEl("opt-include-synckey-in-export");
-	const includeFounderCheckbox	= getEl("opt-include-founder-pack-exclusive");
-	const includePvpItemsCheckbox	= getEl("opt-include-pvp-mods");
-	const importFileInput					= getEl("import-file-input");
-	const welcomeOverlay					= getEl("welcome-overlay");
-	const syncKeyRevealBtn				= getEl("btn-sync-key-reveal");
-	const itemListOverlay					= getEl("item-list-overlay");
-	const itemListTitle						= getEl("item-list-title");
-	const itemListBody						= getEl("item-list-body");
-	const itemListFooter					= getEl("item-list-footer");
-	const logsOverlay             = getEl("logs-overlay");
-	const importApiOverlay        = getEl("import-api-overlay");
-	const lastUpload              = getEl("last-upload");
-	const shareOverlay            = getEl("share-overlay");
-	const shareUsePlayerThemeCb   = getEl("opt-share-use-player-theme");
-	const sharePreviewImg         = getEl("share-preview-img");
-	const shareStatusText         = getEl("share-status-text");
-	const shareDownloadBtn        = getEl("btn-share-download");
+	const sidebar											= getEl("sidebar");
+	const sidebarOverlay							= getEl("sidebar-overlay");
+	const sidebarToggleBtn        		= getEl("btn-sidebar-toggle");
+	const syncOverlay									= getEl("sync-overlay");
+	const syncKey											= getEl("sync-key");
+	const syncActionBtn								= getEl("btn-sync-action");
+	const syncPushBtn									= getEl("btn-sync-push");
+	const syncPullBtn									= getEl("btn-sync-pull");
+	const syncDisconnectBtn						= getEl("btn-sync-disconnect");
+	const syncDeleteBtn								= getEl("btn-sync-delete");
+	const infoOverlay									= getEl("info-overlay");
+	const statsOverlay								= getEl("stats-overlay");
+	const optionsOverlay							= getEl("options-overlay");
+	const deleteBtn										= getEl("btn-delete-data");
+	const changelogList								= getEl("info-changelog-list");
+	const includeOptionsCheckbox			= getEl("opt-include-options-in-export");
+	const includeSyncKeyCheckbox			= getEl("opt-include-synckey-in-export");
+	const includeFounderCheckbox			= getEl("opt-include-founder-pack-exclusive");
+	const includePvpItemsCheckbox			= getEl("opt-include-pvp-mods");
+	const includeBrokenCodexCheckbox	= getEl("opt-include-broken-codex");
+	const importFileInput							= getEl("import-file-input");
+	const welcomeOverlay							= getEl("welcome-overlay");
+	const syncKeyRevealBtn						= getEl("btn-sync-key-reveal");
+	const itemListOverlay							= getEl("item-list-overlay");
+	const itemListTitle								= getEl("item-list-title");
+	const itemListBody								= getEl("item-list-body");
+	const itemListFooter							= getEl("item-list-footer");
+	const logsOverlay             		= getEl("logs-overlay");
+	const importApiOverlay        		= getEl("import-api-overlay");
+	const lastUpload              		= getEl("last-upload");
+	const shareOverlay            		= getEl("share-overlay");
+	const shareUsePlayerThemeCb   		= getEl("opt-share-use-player-theme");
+	const sharePreviewImg         		= getEl("share-preview-img");
+	const shareStatusText         		= getEl("share-status-text");
+	const shareDownloadBtn        		= getEl("btn-share-download");
 
 	let shareModulePromise = null;
 	let shareViewer = null;
@@ -1011,6 +1012,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 		includeSyncKeyCheckbox.checked = options.includeSyncKeyInExport;
 		includeFounderCheckbox.checked = options.includeFounderItems;
 		includePvpItemsCheckbox.checked = options.includePvpItems;
+		includeBrokenCodexCheckbox.checked = options.includeBrokenCodex;
 
 		const themeContainer = optionsOverlay.querySelector(".theme-swatches");
 		renderThemeSwatches(themeContainer);
@@ -1080,6 +1082,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 		openItemList("Conclave / PVP Items", "conclave");
 	});
 
+	getEl("opt-show-broken-codex").addEventListener("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		openItemList("Broken Codex", "brokenCodex");
+	});
+
 	getEl("btn-item-list-close").addEventListener("click", closeItemList);
 
 	// Previews the items a public profile merge would set as owned, reusing the item list overlay
@@ -1138,7 +1146,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 	includeFounderCheckbox.addEventListener("change", () => {
 		WF.options.save({ ...WF.options.load(), includeFounderItems: includeFounderCheckbox.checked });
-		WF.logs.AddLog(`Add Founder Exclusive items is now ${includeFounderCheckbox.checked}`);
+		WF.logs.AddLog(`Add Founder exclusive items is now ${includeFounderCheckbox.checked}`);
 		WF.render.renderAll();
 		WF.mastery.render();
 	});
@@ -1149,7 +1157,14 @@ document.addEventListener("DOMContentLoaded", async function () {
 		WF.render.renderAll();
 		WF.mastery.render();
 	});
-
+	
+	includeBrokenCodexCheckbox.addEventListener("change", () => {
+		WF.options.save({ ...WF.options.load(), includeBrokenCodex: includeBrokenCodexCheckbox.checked });
+		WF.logs.AddLog(`Add Broken codex is now ${includeBrokenCodexCheckbox.checked}`);
+		WF.render.renderAll();
+		WF.mastery.render();
+	});
+	
 	getEl("btn-theme-reset").addEventListener("click", () => {
 		WF.theme.reset();
 		const themeContainer = optionsOverlay.querySelector(".theme-swatches");

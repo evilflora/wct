@@ -168,8 +168,10 @@
 				<section>
 					<h3>Project</h3>
 					<p>Please remember, data may be incorrect or not up to date. <a href="https://www.reddit.com/r/Warframe/comments/1w1xgfw/warframe_completion_tracker_wct/" target="_blank" rel="noopener noreferrer">Leave a message on Reddit.</a></p>
-					<p><a id="info-project-link-live" href="#" target="_blank" rel="noopener noreferrer">Live version on GitHub</a></p>
-					<p><a id="info-project-link-src" href="#" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
+					<div class="item-list">
+						<p><a id="info-project-link-live" href="#" target="_blank" rel="noopener noreferrer">Live version on GitHub</a></p>
+						<p><a id="info-project-link-src" href="#" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></p>
+					</div>
 				</section>
 				<section>
 					<h3>Credits &amp; Privacy</h3>
@@ -177,6 +179,10 @@
 					<p>Item data provided by <a href="https://github.com/WFCD/warframe-items" target="_blank" rel="noopener noreferrer">WFCD (Warframe Community Developers)</a> and <a href="https://wiki.warframe.com" target="_blank" rel="noopener noreferrer">Wiki Warframe</a>.</p>
 					<p>All data stays in your browser's local storage. Don't forget to save your data using the "Export" button.</p>
 					<p>Neither I nor this site is affiliated with "Digital Extremes" or "Warframe".</p>
+				</section>
+				<section>
+					<h3>Contributors</h3>
+					<div class="item-list"><p>Neokhana [Broken Codex]</p></div>
 				</section>
 			</div>
 		</div>
@@ -228,7 +234,7 @@
 				<div class="option_line">
 					<label class="option-row">
 						<input type="checkbox" id="opt-include-founder-pack-exclusive">
-						<span>Add Founder Exclusive items</span>
+						<span>Add Founder exclusive items</span>
 					</label>
 					<button type="button" id="opt-show-founder-items" class="item-info-btn">Show item list</button>
 				</div>
@@ -238,6 +244,13 @@
 						<span>Add Conclave items</span>
 					</label>
 					<button type="button" id="opt-show-conclave-items" class="item-info-btn">Show item list</button>
+				</div>
+				<div class="option_line">
+					<label class="option-row">
+						<input type="checkbox" id="opt-include-broken-codex">
+						<span>Add Broken Codex</span>
+					</label>
+					<button type="button" id="opt-show-broken-codex" class="item-info-btn">Show item list</button>
 				</div>
 				<section>
 					<h3>Data Management</h3>

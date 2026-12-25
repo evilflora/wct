@@ -8,6 +8,7 @@ WF.options = (function () {
     includeSyncKeyInExport: false,
     includeFounderItems: false,
     includePvpItems: false,
+    includeBrokenCodex: false,
     syncKey: null,
   };
 

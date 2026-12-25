@@ -109,6 +109,7 @@ WF.mastery = (function () {
 		return WF.data.filter((item) => {
 			if (item.founder && !options.includeFounderItems) return false;
 			if (item.conclave && !options.includePvpItems) return false;
+			if (item.brokenCodex && !options.includeBrokenCodex) return false;
 			return itemMasteryXp(item) > 0;
 		});
 	}

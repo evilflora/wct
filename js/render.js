@@ -53,30 +53,34 @@ WF.render = (function () {
 
   let dataIndex = null;
 
-  function getDataIndex(includeFounder, includePvpItems) {
-    if (dataIndex && dataIndex.includeFounder === includeFounder && dataIndex.includePvpItems === includePvpItems) return dataIndex;
+  function getDataIndex(includeFounder, includePvpItems, includeBrokenCodex) {
+    if (dataIndex && 
+        dataIndex.includeFounder      === includeFounder && 
+        dataIndex.includePvpItems     === includePvpItems &&
+        dataIndex.includeBrokenCodex  === includeBrokenCodex) return dataIndex;
 
     const byCategory = new Map();
     for (let i = 0; i < WF.data.length; i++) {
       const item = WF.data[i];
       if (!includeFounder && item.founder) continue;
       if (!includePvpItems && item.conclave) continue;
+      if (!includeBrokenCodex && item.brokenCodex) continue;
       const key = lower(item.category);
       let bucket = byCategory.get(key);
       if (bucket === undefined) { bucket = []; byCategory.set(key, bucket); }
       bucket.push(item);
     }
 
-    dataIndex = { includeFounder, includePvpItems, byCategory };
+    dataIndex = { includeFounder, includePvpItems, includeBrokenCodex, byCategory };
     return dataIndex;
   }
 
-  function itemsOfCategory(category, includeFounder, includePvpItems) {
-    return getDataIndex(includeFounder, includePvpItems).byCategory.get(lower(category)) || [];
+  function itemsOfCategory(category, includeFounder, includePvpItems, includeBrokenCodex) {
+    return getDataIndex(includeFounder, includePvpItems, includeBrokenCodex).byCategory.get(lower(category)) || [];
   }
 
-  function availableCategories(includeFounder, includePvpItems) {
-    const { byCategory } = getDataIndex(includeFounder, includePvpItems);
+  function availableCategories(includeFounder, includePvpItems, includeBrokenCodex) {
+    const { byCategory } = getDataIndex(includeFounder, includePvpItems, includeBrokenCodex);
     return Object.keys(WF.CATEGORY).filter((category) => byCategory.has(lower(category)));
   }
 
@@ -105,24 +109,28 @@ WF.render = (function () {
     return Math.floor((owned / total) * 100);
   }
 
-  let cache = { category: null, includeFounder: null, includePvpItems: null, typeBase: [], filters: [] };
+  let cache = { category: null, includeFounder: null, includePvpItems: null, includeBrokenCodex:null, typeBase: [], filters: [] };
 
-  function getTypeBaseAndFilters(includeFounder, includePvpItems) {
-    if (cache.category === activeCategory && cache.includeFounder === includeFounder && cache.includePvpItems === includePvpItems) {
+  function getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex) {
+    if (cache.category === activeCategory && 
+        cache.includeFounder === includeFounder && 
+        cache.includePvpItems === includePvpItems &&
+        cache.includeBrokenCodex === includeBrokenCodex) {
       return cache;
     }
     cache = {
       category: activeCategory,
       includeFounder,
       includePvpItems,
-      typeBase: itemsOfCategory(activeCategory, includeFounder, includePvpItems),
+      includeBrokenCodex,
+      typeBase: itemsOfCategory(activeCategory, includeFounder, includePvpItems, includeBrokenCodex),
       filters: WF.FILTERS[activeCategory] || [],
     };
     return cache;
   }
 
-  function buildSidebarItem(container, category, progress, includeFounder, includePvpItems) {
-    const typeItems = itemsOfCategory(category, includeFounder, includePvpItems);
+  function buildSidebarItem(container, category, progress, includeFounder, includePvpItems, includeBrokenCodex) {
+    const typeItems = itemsOfCategory(category, includeFounder, includePvpItems, includeBrokenCodex);
     const percent = computePercent(typeItems, progress);
 
     const btn = document.createElement("button");
@@ -172,9 +180,9 @@ WF.render = (function () {
     if (sidebarSearchResultsEl) sidebarSearchResultsEl.classList.remove("visible");
   }
 
-  function showSidebarSearchResults(wrapEl, includeFounder, includePvpItems) {
+  function showSidebarSearchResults(wrapEl, includeFounder, includePvpItems, includeBrokenCodex) {
     const resultsEl = getSidebarSearchResultsEl();
-    renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems);
+    renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems, includeBrokenCodex);
 
     if (sidebarSearchQuery.length < SIDEBAR_SEARCH_MIN_LENGTH) {
       resultsEl.classList.remove("visible");
@@ -185,14 +193,18 @@ WF.render = (function () {
     resultsEl.classList.add("visible");
   }
 
-  function renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems) {
+  function renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems, includeBrokenCodex) {
     resultsEl.textContent = "";
     const progress = WF.storage.load();
 
     const query = sidebarSearchQuery.toLowerCase();
     if (query.length < SIDEBAR_SEARCH_MIN_LENGTH) return;
 
-    const allMatches = WF.data.filter((item) => (includeFounder || !item.founder) && (includePvpItems || !item.conclave) && item.display_name.en.toLowerCase().includes(query));
+    const allMatches = WF.data.filter((item) => 
+    (includeFounder || !item.founder) && 
+    (includePvpItems || !item.conclave) && 
+    (includeBrokenCodex || !item.brokenCodex) && 
+    item.display_name.en.toLowerCase().includes(query));
     const matches = allMatches.slice(0, SIDEBAR_SEARCH_MAX_RESULTS);
 
     if (matches.length === 0) {
@@ -256,7 +268,7 @@ WF.render = (function () {
     }
   }
 
-  function buildSidebarSearch(container, includeFounder, includePvpItems) {
+  function buildSidebarSearch(container, includeFounder, includePvpItems, includeBrokenCodex) {
     const wrap = document.createElement("div");
     wrap.classList.add("search-wrap");
     wrap.classList.add("search-wrap-padding");
@@ -282,11 +294,11 @@ WF.render = (function () {
       input.value = "";
       clearBtn.style.display = "none";
       input.focus();
-      showSidebarSearchResults(wrap, includeFounder, includePvpItems);
+      showSidebarSearchResults(wrap, includeFounder, includePvpItems, includeBrokenCodex);
     });
 
     input.addEventListener("focus", () => {
-      showSidebarSearchResults(wrap, includeFounder, includePvpItems);
+      showSidebarSearchResults(wrap, includeFounder, includePvpItems, includeBrokenCodex);
     });
 
     input.addEventListener("blur", () => {
@@ -299,7 +311,7 @@ WF.render = (function () {
 
       clearTimeout(sidebarSearchDebounceTimer);
       sidebarSearchDebounceTimer = setTimeout(() => {
-        showSidebarSearchResults(wrap, includeFounder, includePvpItems);
+        showSidebarSearchResults(wrap, includeFounder, includePvpItems, includeBrokenCodex);
       }, SEARCH_DEBOUNCE_MS);
     });
 
@@ -318,7 +330,7 @@ WF.render = (function () {
     return sidebarSearchMountEl;
   }
 
-  function buildSidebar(types, progress, includeFounder, includePvpItems) {
+  function buildSidebar(types, progress, includeFounder, includePvpItems, includeBrokenCodex) {
     const container = document.getElementById("sidebar-groups");
     if (!container) return;
     container.textContent = "";
@@ -326,7 +338,7 @@ WF.render = (function () {
     const searchMount = getSidebarSearchMountEl();
     if (searchMount) {
       searchMount.textContent = "";
-      buildSidebarSearch(searchMount, includeFounder, includePvpItems);
+      buildSidebarSearch(searchMount, includeFounder, includePvpItems, includeBrokenCodex);
     }
 
     const availableSet = new Set(types);
@@ -351,7 +363,7 @@ WF.render = (function () {
 
       groupTypes.forEach((category) => {
         categorizedTypes.add(category);
-        buildSidebarItem(groupEl, category, progress, includeFounder, includePvpItems);
+        buildSidebarItem(groupEl, category, progress, includeFounder, includePvpItems, includeBrokenCodex);
       });
 
       (group.subgroups || []).forEach((subgroup) => {
@@ -368,7 +380,7 @@ WF.render = (function () {
 
         subTypes.forEach((category) => {
           categorizedTypes.add(category);
-          buildSidebarItem(subEl, category, progress, includeFounder, includePvpItems);
+          buildSidebarItem(subEl, category, progress, includeFounder, includePvpItems, includeBrokenCodex);
         });
 
         groupEl.appendChild(subEl);
@@ -387,7 +399,7 @@ WF.render = (function () {
       label.textContent = "Other";
       groupEl.appendChild(label);
 
-      uncategorized.forEach((category) => buildSidebarItem(groupEl, category, progress, includeFounder, includePvpItems));
+      uncategorized.forEach((category) => buildSidebarItem(groupEl, category, progress, includeFounder, includePvpItems, includeBrokenCodex));
       fragment.appendChild(groupEl);
     }
 
@@ -495,6 +507,7 @@ WF.render = (function () {
     const progress = WF.storage.load();
     const includeFounder = WF.options.load().includeFounderItems;
     const includePvpItems = WF.options.load().includePvpItems;
+    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
 
     const total = currentPoolItems.length;
     let owned = 0;
@@ -508,7 +521,7 @@ WF.render = (function () {
     if (label) label.textContent = `${formatNumber(owned)} / ${formatNumber(total)} (${percent}%)`;
     if (fill) fill.style.width = `${percent}%`;
 
-    const { typeBase } = getTypeBaseAndFilters(includeFounder, includePvpItems);
+    const { typeBase } = getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex);
 
     const activeNav = document.querySelector(`.nav-item[data-category="${activeCategory}"]`);
     if (activeNav) {
@@ -833,13 +846,16 @@ WF.render = (function () {
       WF.undo.record([uniqueName], isChecked);
       WF.storage.setOwned(uniqueName, isChecked);
 
-      if (hideChecked && isChecked) {
-        if (row) row.remove();
-      } else if (row) {
-        row.classList.toggle("owned", isChecked);
-        const item = WF.data.find((item) => item.item_name.includes(uniqueName));
-        WF.logs.AddLog(`"${item.display_name.en}" checked status is now ${isChecked}`)
+      if (row) {
+        if (hideChecked && isChecked) {
+          row.remove();
+          lastRenderedPool = lastRenderedPool.filter((entry) => typeof entry?.item_name === "string" && entry.item_name !== uniqueName);
+        }
+        else row.classList.toggle("owned", isChecked);
       }
+
+      const item = WF.data.find((item) => item.item_name.includes(uniqueName));
+      WF.logs.AddLog(`"${item.display_name.en}" checked status is now ${isChecked}`)
 
       updateUIFast(lastRenderedPool);
     });
@@ -967,8 +983,10 @@ WF.render = (function () {
   function renderUpdate() {
     const includeFounder = WF.options.load().includeFounderItems;
     const includePvpItems = WF.options.load().includePvpItems;
+    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
+
     const progress = WF.storage.load();
-    const { typeBase, filters } = getTypeBaseAndFilters(includeFounder, includePvpItems);
+    const { typeBase, filters } = getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex);
     renderDynamic(progress, typeBase, filters);
     WF.uiState.save({ activeCategory, activeType, activeFilter });
   }
@@ -979,7 +997,9 @@ WF.render = (function () {
 
     const includeFounder = WF.options.load().includeFounderItems;
     const includePvpItems = WF.options.load().includePvpItems;
-    const types = availableCategories(includeFounder, includePvpItems);
+    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
+
+    const types = availableCategories(includeFounder, includePvpItems, includeBrokenCodex);
 
     if (types.length === 0) {
       root.textContent = "";
@@ -997,7 +1017,7 @@ WF.render = (function () {
 
     if (activeCategory === null || !types.includes(activeCategory)) activeCategory = WF.DEFAUT_ACTIVE_TAB;
 
-    const { typeBase, filters } = getTypeBaseAndFilters(includeFounder, includePvpItems);
+    const { typeBase, filters } = getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex);
 
     const validTypes = new Set([all, ...Object.values(WF.TYPES[activeCategory] || {}), todo]);
     if (!validTypes.has(activeType)) {
@@ -1017,7 +1037,7 @@ WF.render = (function () {
     });
     activeFilter = sanitizedFilter;
 
-    buildSidebar(types, progress, includeFounder, includePvpItems);
+    buildSidebar(types, progress, includeFounder, includePvpItems, includeBrokenCodex);
     renderStatic(progress, typeBase, filters);
     renderDynamic(progress, typeBase, filters);
 
@@ -1028,7 +1048,9 @@ WF.render = (function () {
     const progress = WF.storage.load();
     const includeFounder = WF.options.load().includeFounderItems;
     const includePvpItems = WF.options.load().includePvpItems;
-    const items = itemsOfCategory(category, includeFounder, includePvpItems);
+    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
+
+    const items = itemsOfCategory(category, includeFounder, includePvpItems, includeBrokenCodex);
     let owned = 0;
     for (let i = 0; i < items.length; i++) {
       if (progress[items[i].item_name]) owned++;

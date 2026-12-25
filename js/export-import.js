@@ -198,6 +198,8 @@ WF.exportImport = (function () {
 
       const masteryXp = Number(item.mastery_xp);
       const rule = RANK_RULES.find((r) => r.categories.includes(item.category) && r.masteryXp === masteryXp);
+      let minXp = rule?.minXp || 0;
+      if(item.category === "companion" && item.item_name.includes("Weapon")) minXp = 450000;
       return !!rule && xp >= rule.minXp;
     });
   }
@@ -227,7 +229,7 @@ WF.exportImport = (function () {
     for (const entry of missions) {
       if (typeof entry?.Tag !== "string" || !(Number(entry.Completes) >= 1)) continue;
       wantedNames.add(entry.Tag);
-      if (Number(entry.Tier) === 1) wantedNames.add(`${entry.Tag}SP`);
+      if (Number(entry.Tier) >= 1) wantedNames.add(`${entry.Tag}SP`); // todo check is Completes can help
     }
     if (wantedNames.size === 0) return [];
 

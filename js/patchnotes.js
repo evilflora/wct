@@ -2,6 +2,22 @@
 
 WF.CHANGELOG = [
 	{
+		date: "2026/12/25 00:00:00", 
+		version: "45.0.5", 
+		text: [
+			`Fixed some progression not being correctly detected in "Import From Warframe" in OPTIONS.`,
+			`Merged "Operator Cosmetics" and "Drifter Cosmetics".`,
+			`New "Vehicle Customization" category group with "Archwing", "Atomicycle", "Kaithe", "K-Drive" and "Necramech".`,
+			`New option "Broken Codex"; some entries can be found and added to the codex, but they are generally not found through usual gameplay.`,
+			`As always, some items were added and some were removed.`,
+
+		],
+		items: {
+			"new": [ "Ancient","Ancient Maggot","Ancient Undying Flyer Eximus","Arca Titron Raya Skin","Bladeswarm Bailiff","Bladeswarm Bailiff Eximus","Bloodfrenzy Dreg","Bloodfrenzy Elite Outrider","Bloodfrenzy Exo Cutter","Bloodfrenzy Expired","Bloodfrenzy Expired Eximus","Bloodfrenzy Gox","Bloodfrenzy Harpi","Bloodfrenzy Orm Gox","Bloodfrenzy Raptor","Blue Ki'Teer Safari K-Drive Scrawl","Burston Raya Skin","Comet Shredder Captain","Dark Sword Day Of The Dead Skin","Dawn Pink","Daybreak Kavat Fur Pattern","Domestik Verv Drone","Elite Bursa","Eskhatos Grimoire Skin","Eskhatos Necramech Helmet","Excalibur Mask","Excalibur Prominence Helmet","Exo Butcher Eximus","Exo-Sac Archwing Skin","Gara Immortal Skin","Green Ki'Teer Safari K-Drive Scrawl","Green Velocipod K-Drive Skin","Grineer Mask","Horizon Pink","Ki'Teer Syandana","Loki Verv Helmet","Lua Purple","Mag Mask","Mask Of The Lost One","Mulciber Chest Plate","Mulciber Knee Plate","Mulciber Shoulder Plate","Noggle Statue - Albrecht Entrati","Noggle Statue - Amir Beckett","Noggle Statue - Aoi Morohoshi","Noggle Statue - Arthur Nightingale","Noggle Statue - Brysko","Noggle Statue - Darvo","Noggle Statue - Eleanor Nightingale","Noggle Statue - Excalibur Dex","Noggle Statue - Excalibur With Odonata","Noggle Statue - Inaros Sarcophagus","Noggle Statue - Jackal","Noggle Statue - Lettie Garcia","Noggle Statue - Mag With Itzal","Noggle Statue - Nightwatch Lancer","Noggle Statue - Nihil","Noggle Statue - Quincy Isaacs","Noggle Statue - Snowday Frost","Noggle Statue - Stalker","Noggle Statue - Tennobaum Mirage","Odonata Elixis Skin","Onemind","Paris Abra Skin","Phelonyx Parazon Skin","Protea Immortal Helmet","Purple Velocipod K-Drive Skin","Ratel (Jade)","Refacia Kit","Roots N' Fruits","Sclera Tint Eyedrops","Shooms","Silva & Aegis Eskhatos Skin","Sirocco Amp Skin","Sol Yellow","Swarm Mutalist MOA (Jade)","Trinity Mask","Volt Mask","Volt Prominence Helmet","White Velocipod K-Drive Skin","Wolf","Zeplen (Jade)" ],
+			"removed": [ "Arcane Shield [5/5]","Banshee Soprana Sigil","Brysko Chimera Emote","Charger Sumdali","Dancing Ram Emote","Desert-Camo Tireg Chest Plate","Desert-Camo Tireg Leg Plates","Desert-Camo Tireg Shoulder Plates","Dog Days Ephemera","Forelock Kaithetails","Lift Together Sigil","Mistelsprigg Signa","Noggle Statue - Angst","Noggle Statue - Excalibur","Noggle Statue - Inaros","Noggle Statue - Mag","Noggle Statue - Malice","Noggle Statue - Mania","Noggle Statue - Misery","Noggle Statue - Torment","Noggle Statue - Violence","On-Lyne Poster Collage","Perrin Blue","Rakta Red","Ropalolyst Articula","Vaykor White","Warframe: 1999 On-Lyne Poster" ],
+		}
+	},
+	{
 		date: "2026/12/18 00:00:00", 
 		version: "45.0.5", 
 		text: [
