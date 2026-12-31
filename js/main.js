@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 	try {
 		await WF.storage.ready;
 	} catch (err) {
-		WF.toast.show("Could not load data migrations. Reload the page, your saved data was not modified", { type: "error", timeoutMs: 0 });
+		WF.toast.show(err, { type: "error", timeoutMs: 0 });
 		return;
 	}
 
@@ -39,9 +39,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 	const changelogList								= getEl("info-changelog-list");
 	const includeOptionsCheckbox			= getEl("opt-include-options-in-export");
 	const includeSyncKeyCheckbox			= getEl("opt-include-synckey-in-export");
-	const includeFounderCheckbox			= getEl("opt-include-founder-pack-exclusive");
-	const includePvpItemsCheckbox			= getEl("opt-include-pvp-mods");
-	const includeBrokenCodexCheckbox	= getEl("opt-include-broken-codex");
 	const importFileInput							= getEl("import-file-input");
 	const welcomeOverlay							= getEl("welcome-overlay");
 	const syncKeyRevealBtn						= getEl("btn-sync-key-reveal");
@@ -58,12 +55,18 @@ document.addEventListener("DOMContentLoaded", async function () {
 	const shareStatusText         		= getEl("share-status-text");
 	const shareDownloadBtn        		= getEl("btn-share-download");
 
+	const MERGE_TAB_PANEL_IDS = Object.freeze({
+		mastery: "panel-merge-methodology",
+		progression: "panel-merge-list",
+	});
+
 	let shareModulePromise = null;
 	let shareViewer = null;
 	let currentShareBlob = null;
 	let currentShareDataUrl = "";
 	let shareRenderSeq = 0;
 
+	const filterOptionControls = resolveFilterOptionControls();
 	const toggleOverlay = (overlay, show) => overlay.classList.toggle("visible", show);
 	
 	const tooltip = document.createElement("div");
@@ -188,6 +191,34 @@ document.addEventListener("DOMContentLoaded", async function () {
 	function setHidden(el, isHidden) {
 		el?.classList.toggle("hidden", Boolean(isHidden));
 	}
+
+	function bindOverlayTabs(overlay) {
+		// Guard missing overlay nodes before binding delegated tab switching.
+		if (!(overlay instanceof Element)) return;
+
+		const tabsContainer = overlay.querySelector(".tabs-container") ?? overlay;
+		tabsContainer.addEventListener("click", (event) => {
+			const target = event?.target instanceof Element ? event.target : null;
+			const tab = target?.closest(".tab");
+			if (!(tab instanceof HTMLElement)) return;
+
+			const controlledId = tab.getAttribute("aria-controls");
+			if (!controlledId) return;
+
+			overlay.querySelectorAll(".tab").forEach((t) => {
+				const isSelected = t === tab;
+				t.classList.toggle("active", isSelected);
+				t.setAttribute("aria-selected", String(isSelected));
+			});
+
+			overlay.querySelectorAll(".panel").forEach((panel) => {
+				panel.classList.toggle("active", panel.id === controlledId);
+			});
+		});
+	}
+
+	bindOverlayTabs(getEl("stats-overlay"));
+	bindOverlayTabs(getEl("import-api-overlay"));
 
 	function updateLastUpload()
 	{
@@ -614,7 +645,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 	}
 
 	async function loadShareModule() {
-		shareModulePromise ??= import("./share.min.js").catch((err) => {
+		shareModulePromise ??= import("./share.min.js?v=" + WF.WCT_VERSION).catch((err) => {
 			shareModulePromise = null;
 			throw err;
 		});
@@ -680,7 +711,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 		await refreshSharePreview();
 	}
 
-	getEl("btn-stats-share").addEventListener("click", openShare);
+	getEl("btn-share-toggle").addEventListener("click", openShare);
 	getEl("btn-share-close").addEventListener("click", closeShare);
 	shareOverlay.addEventListener("click", (event) => {
 		if (event.target === shareOverlay) closeShare();
@@ -719,23 +750,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 	statsOverlay.addEventListener("click", (event) => {
 		if (event.target === statsOverlay) closeStats();
-	});
-
-	const statsTabsContainer = document.querySelector(".stats-tabs") || statsOverlay;
-	statsTabsContainer.addEventListener("click", (event) => {
-		const tab = event.target.closest(".stats-tab");
-		if (!tab) return;
-
-		document.querySelectorAll(".stats-tab").forEach((t) => {
-			t.classList.remove("active");
-			t.setAttribute("aria-selected", "false");
-		});
-		tab.classList.add("active");
-		tab.setAttribute("aria-selected", "true");
-
-		document.querySelectorAll(".stats-panel").forEach((panel) => panel.classList.remove("active"));
-		const targetPanel = getEl(`stats-panel-${tab.dataset.tab}`);
-		if (targetPanel) targetPanel.classList.add("active");
 	});
 
 	function buildTableHead(labels) {
@@ -1006,15 +1020,107 @@ document.addEventListener("DOMContentLoaded", async function () {
 		if (event.target === logsOverlay) closeLogs();
 	});
 
-	function openOptions() {
-		const options = WF.options.load();
-		includeOptionsCheckbox.checked = options.includeOptionsInExport;
-		includeSyncKeyCheckbox.checked = options.includeSyncKeyInExport;
-		includeFounderCheckbox.checked = options.includeFounderItems;
-		includePvpItemsCheckbox.checked = options.includePvpItems;
-		includeBrokenCodexCheckbox.checked = options.includeBrokenCodex;
+	function getDataFilterEntries(rulesMap = WF?.DATA_FILTER_RULES) {
+		if (!rulesMap || typeof rulesMap !== "object") return [];
 
-		const themeContainer = optionsOverlay.querySelector(".theme-swatches");
+		return Object.entries(rulesMap)
+			.filter(([key, rule]) => typeof key === "string" && key.length > 0 && rule && typeof rule === "object")
+			.map(([optionKey, rule]) => Object.freeze({ name: optionKey, optionKey, ...rule }));
+	}
+
+	function getRuleLogLabel(rule) {
+		const title = typeof rule?.title === "string" ? rule.title.trim() : "";
+		return title ? `Add ${title}` : "Add items";
+	}
+
+	function resolveFilterOptionControls(rulesMap = WF?.DATA_FILTER_RULES) {
+		return getDataFilterEntries(rulesMap).map((rule) => {
+			const checkbox = typeof rule.checkboxId === "string" ? getEl(rule.checkboxId) : null;
+			if (!(checkbox instanceof HTMLInputElement)) {
+				console.warn(`Missing checkbox element for filter rule "${rule.optionKey}".`);
+			}
+			return Object.freeze({ rule, checkbox });
+		});
+	}
+	
+	function bindFilterOptionListeners(controls) {
+		if (!Array.isArray(controls)) return;
+
+		for (const { rule, checkbox } of controls) {
+			if (!(checkbox instanceof HTMLInputElement)) continue;
+
+			checkbox.addEventListener("change", () => {
+				const isChecked = Boolean(checkbox.checked);
+
+				try {
+					const currentOptions = WF?.options?.load?.();
+					const baseOptions = currentOptions && typeof currentOptions === "object" ? currentOptions : {};
+					WF.options.save({ ...baseOptions, [rule.optionKey]: isChecked });
+				} catch (error) {
+					console.error(`Failed to persist option "${rule.optionKey}":`, error);
+					return;
+				}
+
+				try {
+					WF?.logs?.AddLog?.(`${getRuleLogLabel(rule)} is now ${isChecked}`);
+				} catch (error) {
+					console.error(`Failed to log option change for "${rule.optionKey}":`, error);
+				}
+
+				try {
+					WF?.render?.renderAll?.();
+					WF?.mastery?.render?.();
+				} catch (error) {
+					console.error(`Failed to re-render after updating "${rule.optionKey}":`, error);
+				}
+			});
+		}
+	}
+
+	function syncFilterOptionCheckboxes(controls, options) {
+		if (!Array.isArray(controls) || !options || typeof options !== "object") return;
+
+		for (const { rule, checkbox } of controls) {
+			if (checkbox instanceof HTMLInputElement) {
+				checkbox.checked = Boolean(options[rule.optionKey]);
+			}
+		}
+	}
+
+	function bindFilterListTriggers(rulesMap = WF?.DATA_FILTER_RULES) {
+		for (const rule of getDataFilterEntries(rulesMap)) {
+			const trigger = typeof rule.triggerId === "string" ? getEl(rule.triggerId) : null;
+			if (!(trigger instanceof Element)) {
+				console.warn(`Missing trigger element for filter rule "${rule.optionKey}".`);
+				continue;
+			}
+
+			trigger.addEventListener("click", (event) => {
+				event.preventDefault();
+				event.stopPropagation();
+
+				if (typeof openItemList !== "function") {
+					console.error("openItemList is not a function.");
+					return;
+				}
+
+				try {
+					// Use itemFlag as the canonical filter key across triggers and data filters.
+					openItemList(rule.title, rule.itemFlag);
+				} catch (error) {
+					console.error(`Failed to open item list for "${rule.optionKey}":`, error);
+				}
+			});
+		}
+	}
+
+	function openOptions() {
+		const options = WF?.options?.load?.() ?? {};
+		includeOptionsCheckbox.checked = Boolean(options.includeOptionsInExport);
+		includeSyncKeyCheckbox.checked = Boolean(options.includeSyncKeyInExport);
+		syncFilterOptionCheckboxes(filterOptionControls, options);
+
+		const themeContainer = optionsOverlay?.querySelector?.(".theme-swatches");
 		renderThemeSwatches(themeContainer);
 
 		toggleOverlay(optionsOverlay, true);
@@ -1069,24 +1175,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 		toggleOverlay(itemListOverlay, false);
 		itemListFooter.hidden = true; // Merge footer is only meant for the public profile preview
 	}
-
-	getEl("opt-show-founder-items").addEventListener("click", (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-		openItemList("Founder Exclusive Items", "founder");
-	});
-
-	getEl("opt-show-conclave-items").addEventListener("click", (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-		openItemList("Conclave / PVP Items", "conclave");
-	});
-
-	getEl("opt-show-broken-codex").addEventListener("click", (event) => {
-		event.preventDefault();
-		event.stopPropagation();
-		openItemList("Broken Codex", "brokenCodex");
-	});
 
 	getEl("btn-item-list-close").addEventListener("click", closeItemList);
 
@@ -1143,27 +1231,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 		}
 		WF.logs.AddLog(`Include the SYNC secret key in the export file is now ${includeSyncKeyCheckbox.checked}`);
 	});
-
-	includeFounderCheckbox.addEventListener("change", () => {
-		WF.options.save({ ...WF.options.load(), includeFounderItems: includeFounderCheckbox.checked });
-		WF.logs.AddLog(`Add Founder exclusive items is now ${includeFounderCheckbox.checked}`);
-		WF.render.renderAll();
-		WF.mastery.render();
-	});
-	
-	includePvpItemsCheckbox.addEventListener("change", () => {
-		WF.options.save({ ...WF.options.load(), includePvpItems: includePvpItemsCheckbox.checked });
-		WF.logs.AddLog(`Add Conclave items is now ${includePvpItemsCheckbox.checked}`);
-		WF.render.renderAll();
-		WF.mastery.render();
-	});
-	
-	includeBrokenCodexCheckbox.addEventListener("change", () => {
-		WF.options.save({ ...WF.options.load(), includeBrokenCodex: includeBrokenCodexCheckbox.checked });
-		WF.logs.AddLog(`Add Broken codex is now ${includeBrokenCodexCheckbox.checked}`);
-		WF.render.renderAll();
-		WF.mastery.render();
-	});
 	
 	getEl("btn-theme-reset").addEventListener("click", () => {
 		WF.theme.reset();
@@ -1178,4 +1245,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 	WF.render.renderAll();
 	
 	initWelcome();
+
+	bindFilterOptionListeners(filterOptionControls);
+	bindFilterListTriggers();
 });

@@ -10,6 +10,8 @@ const FOOTER_COLUMN_GAP_PX = 24;
 const RANK_TEXT_GAP_PX = 28;
 const OPTION_BADGE_GAP_PX = 16;
 const OPTION_LINE_HEIGHT_PX = 18;
+const OPTION_TABLE_COLUMNS = 3;
+const OPTION_TABLE_COL_GAP_PX = 18;
 const DRAG_THRESHOLD_PX = 5;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 5;
@@ -39,7 +41,7 @@ const LAYOUT = Object.freeze({
   }),
 });
 
-const CARD_CONTENT_HEIGHT =
+const CARD_BASE_CONTENT_HEIGHT =
   LAYOUT.card.rankBlockHeight +
   LAYOUT.card.rankToBarGap +
   LAYOUT.card.masteryBarHeight +
@@ -49,8 +51,6 @@ const CARD_CONTENT_HEIGHT =
   LAYOUT.card.globalHeaderHeight +
   LAYOUT.card.globalHeaderToBarGap +
   LAYOUT.card.globalBarHeight;
-
-const CARD_HEIGHT = CARD_CONTENT_HEIGHT + LAYOUT.card.innerPad * 2;
 
 const THEME_VARS = Object.freeze({
   bg: ["--bg", "#060000"],
@@ -62,7 +62,6 @@ const THEME_VARS = Object.freeze({
   itemOwnedHover: ["--item-owned-hover", "#413110"],
   accent: ["--accent-color", "#bea966"],
 });
-
 
 function assertHostApi(wf = globalThis.WF) {
   const isValid =
@@ -144,24 +143,52 @@ function loadActiveOptionItems(wf) {
     const options = wf.options.load();
     if (!options || typeof options !== "object") return [];
 
-    return [
-      {
-        prefix: "Founder Exclusive items: ",
-        state: Boolean(options.includeFounderItems) ? "Enabled" : "Disabled",
-      },
-      {
-        prefix: "Conclave items: ",
-        state: Boolean(options.includePvpItems) ? "Enabled" : "Disabled",
-      },
-      {
-        prefix: "Broken Codex: ",
-        state: Boolean(options.includeBrokenCodex) ? "Enabled" : "Disabled",
-      },
-    ];
+    // Support both object-keyed DATA_FILTER_RULES maps and legacy array rules.
+    const rules = wf?.DATA_FILTER_RULES;
+    if (!rules || typeof rules !== "object") return [];
+
+    const entries = Array.isArray(rules)
+      ? rules.map((rule) => [rule?.name ?? rule?.optionKey, rule])
+      : Object.entries(rules);
+
+    return entries
+      .filter(([key, rule]) => typeof key === "string" && key.length > 0 && rule && typeof rule === "object")
+      .map(([optionKey, rule]) => {
+        // Fallback through label, title, and optionKey so missing label fields still render.
+        const rawLabel = rule.label ?? rule.title ?? optionKey;
+        const label = typeof rawLabel === "string" ? rawLabel.trim() : "";
+        return {
+          prefix: label ? `${label}: ` : "",
+          state: getStateText(options[optionKey]),
+        };
+      })
+      .filter((item) => item.prefix.length > 0);
   } catch (err) {
     wf?.logs?.AddLog?.("Share: could not load WF options", "error", err);
     return [];
   }
+}
+
+function getStateText(option) {
+  return Boolean(option) ? "Enabled" : "Disabled";
+}
+
+function buildOptionTable(activeOptionItems, columns = OPTION_TABLE_COLUMNS) {
+  if (!Array.isArray(activeOptionItems) || activeOptionItems.length === 0) {
+    return { rows: [], columnCount: 0, rowCount: 0 };
+  }
+
+  const safeCols = Math.max(1, Math.floor(columns));
+  const rowCount = Math.ceil(activeOptionItems.length / safeCols);
+  const rows = [];
+
+  // Fill row-major so each row has up to 3 items and expands columns dynamically if needed.
+  for (let rowIdx = 0; rowIdx < rowCount; rowIdx++) {
+    const start = rowIdx * safeCols;
+    rows.push(activeOptionItems.slice(start, start + safeCols));
+  }
+
+  return { rows, columnCount: safeCols, rowCount };
 }
 
 function* iterateGroupTypes(group) {
@@ -288,50 +315,112 @@ function drawBar(ctx, x, y, w, h, ratio, trackColor, fillColor) {
   ctx.fill();
 }
 
-function drawActiveOptions(ctx, theme, activeOptionItems, rightEdgeX, firstLineY, maxWidth) {
-  if (!Array.isArray(activeOptionItems) || activeOptionItems.length === 0 || maxWidth <= 0) {
-    return 0;
+function getOptionsTableMetrics(ctx, activeOptionItems, maxWidth) {
+  const table = buildOptionTable(activeOptionItems, OPTION_TABLE_COLUMNS);
+  if (table.rowCount === 0 || maxWidth <= 0) {
+    return { table, colWidths: [], totalWidth: 0, totalHeight: 0 };
   }
 
+  ctx.save();
   ctx.font = `600 13px ${FONT_STACK}`;
-  ctx.textBaseline = "alphabetic";
+  const colCount = table.columnCount;
+  const colWidths = Array(colCount).fill(0);
 
-  let maxDrawnWidth = 0;
-
-  activeOptionItems.forEach((item, index) => {
-    const prefix = String(item?.prefix ?? "");
-    const state = String(item?.state ?? "");
-    const fullText = `${prefix}${state}`;
-    if (!fullText) return;
-
-    const fittedFull = fitText(ctx, fullText, maxWidth);
-    if (!fittedFull) return;
-
-    const lineY = firstLineY + index * OPTION_LINE_HEIGHT_PX;
-    const totalFittedWidth = ctx.measureText(fittedFull).width;
-    const lineStartX = rightEdgeX - totalFittedWidth;
-
-    const fittedPrefix = fittedFull.slice(0, Math.min(prefix.length, fittedFull.length));
-    const fittedState = fittedFull.slice(fittedPrefix.length);
-
-    ctx.textAlign = "left";
-    if (fittedPrefix) {
-      ctx.fillStyle = theme.text;
-      ctx.fillText(fittedPrefix, lineStartX, lineY);
+  for (const row of table.rows) {
+    for (let col = 0; col < row.length; col++) {
+      const item = row[col];
+      const textWidth = ctx.measureText(`${item.prefix}${item.state}`).width;
+      if (textWidth > colWidths[col]) {
+        colWidths[col] = textWidth;
+      }
     }
-    if (fittedState) {
-      const prefixWidth = ctx.measureText(fittedPrefix).width;
-      ctx.fillStyle = theme.accent;
-      ctx.fillText(fittedState, lineStartX + prefixWidth, lineY);
+  }
+  ctx.restore();
+
+  const gapsWidth = OPTION_TABLE_COL_GAP_PX * Math.max(0, colCount - 1);
+  let totalWidth = colWidths.reduce((sum, w) => sum + w, 0) + gapsWidth;
+
+  if (totalWidth > maxWidth) {
+    const usableWidth = Math.max(0, maxWidth - gapsWidth);
+    const rawSum = colWidths.reduce((sum, w) => sum + w, 0);
+    if (rawSum > 0) {
+      for (let i = 0; i < colWidths.length; i++) {
+        colWidths[i] = (colWidths[i] / rawSum) * usableWidth;
+      }
     }
+    totalWidth = maxWidth;
+  }
 
-    maxDrawnWidth = Math.max(maxDrawnWidth, totalFittedWidth);
-  });
-
-  return maxDrawnWidth;
+  const totalHeight = table.rowCount * OPTION_LINE_HEIGHT_PX;
+  return { table, colWidths, totalWidth, totalHeight };
 }
 
-function drawMasteryCard(ctx, theme, info, global, activeOptionItems = []) {
+function drawActiveOptionsTable(ctx, theme, metrics, rightEdgeX, firstLineY) {
+  const { table, colWidths, totalWidth } = metrics;
+  if (!table || table.rowCount === 0 || totalWidth <= 0) return 0;
+
+  ctx.save();
+  ctx.font = `600 13px ${FONT_STACK}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+
+  const tableStartX = rightEdgeX - totalWidth;
+
+  for (let rowIdx = 0; rowIdx < table.rows.length; rowIdx++) {
+    const row = table.rows[rowIdx];
+    const lineY = firstLineY + rowIdx * OPTION_LINE_HEIGHT_PX;
+    let cellX = tableStartX;
+
+    for (let colIdx = 0; colIdx < table.columnCount; colIdx++) {
+      const colW = colWidths[colIdx] ?? 0;
+      const item = row[colIdx];
+      if (item && colW > 0) {
+        const fullText = `${item.prefix}${item.state}`;
+        const fitted = fitText(ctx, fullText, colW);
+        if (fitted) {
+          const fittedPrefix = fitted.slice(0, Math.min(item.prefix.length, fitted.length));
+          const fittedState = fitted.slice(fittedPrefix.length);
+
+          if (fittedPrefix) {
+            ctx.fillStyle = theme.text;
+            ctx.fillText(fittedPrefix, cellX, lineY);
+          }
+          if (fittedState) {
+            const prefixWidth = ctx.measureText(fittedPrefix).width;
+            ctx.fillStyle = theme.accent;
+            ctx.fillText(fittedState, cellX + prefixWidth, lineY);
+          }
+        }
+      }
+      cellX += colW + OPTION_TABLE_COL_GAP_PX;
+    }
+  }
+
+  ctx.restore();
+  return totalWidth;
+}
+
+function computeCardHeight(ctx, info, activeOptionItems) {
+  const { width, pad, card } = LAYOUT;
+  const innerW = width - pad * 2 - card.innerPad * 2;
+  const rightEdgeX = card.innerPad + innerW;
+
+  ctx.save();
+  ctx.font = `800 44px ${FONT_STACK}`;
+  const labelWidth = ctx.measureText(String(info?.label ?? "")).width;
+  ctx.restore();
+
+  const textX = card.innerPad + labelWidth + RANK_TEXT_GAP_PX;
+  const baseTextW = Math.max(0, rightEdgeX - textX);
+  const maxOptionsW = Math.floor(baseTextW * 0.55);
+  const metrics = getOptionsTableMetrics(ctx, activeOptionItems, maxOptionsW);
+
+  // Reserve vertical headroom inside the rank block only when the options table exceeds the baseline height.
+  const optionsExtraHeight = Math.max(0, metrics.totalHeight - card.rankBlockHeight);
+  return CARD_BASE_CONTENT_HEIGHT + optionsExtraHeight + card.innerPad * 2;
+}
+
+function drawMasteryCard(ctx, theme, info, global, activeOptionItems = [], cardHeight = CARD_BASE_CONTENT_HEIGHT + LAYOUT.card.innerPad * 2) {
   const { pad, width, card } = LAYOUT;
   const cardX = pad;
   const cardY = pad;
@@ -341,7 +430,7 @@ function drawMasteryCard(ctx, theme, info, global, activeOptionItems = []) {
   const rightEdgeX = innerX + innerW;
   const muted = withAlpha(theme.text, 0.65);
 
-  roundedRectPath(ctx, cardX, cardY, cardW, CARD_HEIGHT, card.radius);
+  roundedRectPath(ctx, cardX, cardY, cardW, cardHeight, card.radius);
   ctx.fillStyle = theme.panel;
   ctx.fill();
   ctx.lineWidth = 1;
@@ -360,15 +449,10 @@ function drawMasteryCard(ctx, theme, info, global, activeOptionItems = []) {
 
   const textX = innerX + labelWidth + RANK_TEXT_GAP_PX;
   const baseTextW = Math.max(0, rightEdgeX - textX);
-  const maxOptionsW = Math.floor(baseTextW * 0.45);
-  const optionsWidth = drawActiveOptions(
-    ctx,
-    theme,
-    activeOptionItems,
-    rightEdgeX,
-    cursor + 18,
-    maxOptionsW
-  );
+  // Allocate up to 70% of the remaining header width so 3-column options stay readable next to rank info.
+  const maxOptionsW = Math.floor(baseTextW * 0.7);
+  const optionsMetrics = getOptionsTableMetrics(ctx, activeOptionItems, maxOptionsW);
+  const optionsWidth = drawActiveOptionsTable(ctx, theme, optionsMetrics, rightEdgeX, cursor + 16);
   const textW = Math.max(0, baseTextW - optionsWidth - (optionsWidth > 0 ? OPTION_BADGE_GAP_PX : 0));
 
   const xpToNext = toSafeNumber(info?.xpToNextRank);
@@ -392,7 +476,9 @@ function drawMasteryCard(ctx, theme, info, global, activeOptionItems = []) {
   ctx.fillStyle = muted;
   ctx.textAlign = "left";
   ctx.fillText(fitText(ctx, `Total : ${formatNumber(info?.totalXp)}`, textW), textX, cursor + 46);
-  cursor += card.rankBlockHeight + card.rankToBarGap;
+
+  const rankBlockActualHeight = Math.max(card.rankBlockHeight, optionsMetrics.totalHeight);
+  cursor += rankBlockActualHeight + card.rankToBarGap;
 
   drawBar(
     ctx,
@@ -525,10 +611,16 @@ export async function generateShareImage({ wf: injectedWf, usePlayerTheme = fals
   const activeOptionItems = loadActiveOptionItems(wf);
 
   const { pad, width, exportScale, sectionGap, gridColumns, gridGap, cellHeight, footerHeight } = LAYOUT;
+
+  const measureCanvas = document.createElement("canvas");
+  const measureCtx = measureCanvas.getContext("2d");
+  if (!measureCtx) throw new Error("2D canvas context unavailable");
+
+  const cardHeight = computeCardHeight(measureCtx, info, activeOptionItems);
   const gridLines = Math.ceil(rows.length / gridColumns);
   const gridHeight = gridLines > 0 ? gridLines * cellHeight + (gridLines - 1) * gridGap : 0;
   const height =
-    pad + CARD_HEIGHT + (gridHeight ? sectionGap + gridHeight : 0) + sectionGap + footerHeight + pad;
+    pad + cardHeight + (gridHeight ? sectionGap + gridHeight : 0) + sectionGap + footerHeight + pad;
 
   const canvas = document.createElement("canvas");
   canvas.width = width * exportScale;
@@ -541,9 +633,9 @@ export async function generateShareImage({ wf: injectedWf, usePlayerTheme = fals
   ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, width, height);
 
-  drawMasteryCard(ctx, theme, info, global, activeOptionItems);
+  drawMasteryCard(ctx, theme, info, global, activeOptionItems, cardHeight);
   if (gridHeight > 0) {
-    drawStatsGrid(ctx, theme, rows, pad + CARD_HEIGHT + sectionGap);
+    drawStatsGrid(ctx, theme, rows, pad + cardHeight + sectionGap);
   }
 
   drawFooter(ctx, theme, projectUrl, versionText, height);

@@ -5,11 +5,17 @@ WF.render = (function () {
   const all  = "all";
   const todo = "todo";
 
-  const ITEM_BADGES = [
-    { key: "vaulted",   text: "V", tooltip: (item) => `Vaulted since ${item.vaulted.toLocaleString()}` },
-    { key: "masteryXp", text: "X", tooltip: (item) => `${formatNumber(item.masteryXp)} Mastery XP` },
-    { key: "hidden",    text: "H", tooltip: ()     => `Hidden until owned or discovered` },
-  ];
+  const ITEM_BADGES = Object.freeze([
+    Object.freeze({ key: "vaulted",     text: "V", excludedBy: "F", tooltip: (item) => `Vaulted since ${item.vaulted.toLocaleString()}`, }),
+    Object.freeze({ key: "masteryXp",   text: "X",                  tooltip: (item) => `${formatNumber(item.masteryXp)} Mastery XP` }),
+    Object.freeze({ key: "hidden",      text: "H", excludedBy: "F", tooltip: ()     => "Hidden until owned or discovered" }),
+    Object.freeze({ key: "brokenCodex", text: "B",                  tooltip: ()     => "This item is not obtainable through normal gameplay", }),
+    Object.freeze({ key: "founder",     text: "F",                  tooltip: ()     => "Founder exclusive item" }),
+    Object.freeze({ key: "conclave",    text: "C",                  tooltip: ()     => "Conclave item (PVP)" }),
+    Object.freeze({ key: "trial",       text: "T",                  tooltip: ()     => "Trial item (retired gamemode)" }),
+    Object.freeze({ key: "skull",       text: "S",                  tooltip: ()     => "Skull item (old event)" }),
+    Object.freeze({ key: "oldArcane",   text: "A",                  tooltip: ()     => "Arcane helmet item (old arcane system)" }),
+  ]);
 
   const COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
   const NUMBER_FORMAT = new Intl.NumberFormat();
@@ -53,35 +59,81 @@ WF.render = (function () {
 
   let dataIndex = null;
 
-  function getDataIndex(includeFounder, includePvpItems, includeBrokenCodex) {
-    if (dataIndex && 
-        dataIndex.includeFounder      === includeFounder && 
-        dataIndex.includePvpItems     === includePvpItems &&
-        dataIndex.includeBrokenCodex  === includeBrokenCodex) return dataIndex;
+  function getDataIndex(filterOptions = getDataFilterOptions()) {
+    if (dataIndex && isSameFilter(dataIndex.filterOptions, filterOptions)) return dataIndex;
+
+    const excludedFlags = getExcludedFlags(filterOptions);
+    const dataset = Array.isArray(WF?.data) ? WF.data : [];
 
     const byCategory = new Map();
-    for (let i = 0; i < WF.data.length; i++) {
-      const item = WF.data[i];
-      if (!includeFounder && item.founder) continue;
-      if (!includePvpItems && item.conclave) continue;
-      if (!includeBrokenCodex && item.brokenCodex) continue;
+    for (let i = 0; i < dataset.length; i++) {
+      const item = dataset[i];
+      if (!item || typeof item !== "object") continue;
+      // Skip items carrying any disabled rule flag before bucketing by category.
+      if (excludedFlags.some((flag) => Boolean(item[flag]))) continue;
+
       const key = lower(item.category);
       let bucket = byCategory.get(key);
-      if (bucket === undefined) { bucket = []; byCategory.set(key, bucket); }
+      if (bucket === undefined) {
+        bucket = [];
+        byCategory.set(key, bucket);
+      }
       bucket.push(item);
     }
 
-    dataIndex = { includeFounder, includePvpItems, includeBrokenCodex, byCategory };
+    dataIndex = { filterOptions: Object.freeze({ ...filterOptions }), byCategory };
     return dataIndex;
   }
 
-  function itemsOfCategory(category, includeFounder, includePvpItems, includeBrokenCodex) {
-    return getDataIndex(includeFounder, includePvpItems, includeBrokenCodex).byCategory.get(lower(category)) || [];
+  function itemsOfCategory(category, filterOptions = getDataFilterOptions()) {
+    return getDataIndex(filterOptions).byCategory.get(lower(category)) || [];
   }
 
-  function availableCategories(includeFounder, includePvpItems, includeBrokenCodex) {
-    const { byCategory } = getDataIndex(includeFounder, includePvpItems, includeBrokenCodex);
-    return Object.keys(WF.CATEGORY).filter((category) => byCategory.has(lower(category)));
+  function availableCategories(filterOptions = getDataFilterOptions()) {
+    const { byCategory } = getDataIndex(filterOptions);
+    const categories = WF?.CATEGORY && typeof WF.CATEGORY === "object" ? Object.keys(WF.CATEGORY) : [];
+    return categories.filter((category) => byCategory.has(lower(category)));
+  }
+
+  function getDataFilterRulesMap() {
+    const rules = WF?.DATA_FILTER_RULES;
+    if (!rules || typeof rules !== "object") return [];
+    return Array.isArray(rules) ? rules : Object.entries(rules).map(([name, rule]) => ({ ...rule, name }));
+  }
+
+  function getDataFilterOptions() {
+    const options = WF?.options?.load?.() || {};
+    const filterOptions = {};
+
+    for (const rule of getDataFilterRulesMap()) {
+      const key = rule?.name ?? rule?.optionKey;
+      if (typeof key !== "string" || key.length === 0) continue;
+      filterOptions[key] = Boolean(options[key]);
+    }
+    return Object.freeze(filterOptions);
+  }
+
+  // Returns the item flags that must be excluded for the given filter options
+  function getExcludedFlags(filterOptions = getDataFilterOptions()) {
+    const excluded = [];
+    for (const rule of getDataFilterRulesMap()) {
+      const key = rule?.name ?? rule?.optionKey;
+      const flag = rule?.itemFlag;
+      if (typeof key !== "string" || typeof flag !== "string" || flag.length === 0) continue;
+      if (!filterOptions[key]) excluded.push(flag);
+    }
+    return excluded;
+  }
+
+  function isSameFilter(a, b) {
+    if (!a || typeof a !== "object" || !b || typeof b !== "object") return false;
+
+    const rules = getDataFilterRulesMap();
+    return rules.every((rule) => {
+      const key = rule?.name ?? rule?.optionKey;
+      if (typeof key !== "string" || key.length === 0) return true;
+      return Boolean(a[key]) === Boolean(b[key]);
+    });
   }
 
   function matchesFilterValue(itemValue, targetValue) {
@@ -109,28 +161,22 @@ WF.render = (function () {
     return Math.floor((owned / total) * 100);
   }
 
-  let cache = { category: null, includeFounder: null, includePvpItems: null, includeBrokenCodex:null, typeBase: [], filters: [] };
+  let cache = { category: null, filterOptions: null, typeBase: [], filters: [] };
 
-  function getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex) {
-    if (cache.category === activeCategory && 
-        cache.includeFounder === includeFounder && 
-        cache.includePvpItems === includePvpItems &&
-        cache.includeBrokenCodex === includeBrokenCodex) {
-      return cache;
-    }
+  function getTypeBaseAndFilters(filterOptions = getDataFilterOptions()) {
+    if (cache.category === activeCategory && isSameFilter(cache.filterOptions, filterOptions)) return cache;
+
     cache = {
       category: activeCategory,
-      includeFounder,
-      includePvpItems,
-      includeBrokenCodex,
-      typeBase: itemsOfCategory(activeCategory, includeFounder, includePvpItems, includeBrokenCodex),
-      filters: WF.FILTERS[activeCategory] || [],
+      filterOptions: Object.freeze({ ...filterOptions }),
+      typeBase: itemsOfCategory(activeCategory, filterOptions),
+      filters: WF?.FILTERS?.[activeCategory] || [],
     };
     return cache;
   }
 
-  function buildSidebarItem(container, category, progress, includeFounder, includePvpItems, includeBrokenCodex) {
-    const typeItems = itemsOfCategory(category, includeFounder, includePvpItems, includeBrokenCodex);
+  function buildSidebarItem(container, category, progress, filterOptions) {
+    const typeItems = itemsOfCategory(category, filterOptions);
     const percent = computePercent(typeItems, progress);
 
     const btn = document.createElement("button");
@@ -180,9 +226,9 @@ WF.render = (function () {
     if (sidebarSearchResultsEl) sidebarSearchResultsEl.classList.remove("visible");
   }
 
-  function showSidebarSearchResults(wrapEl, includeFounder, includePvpItems, includeBrokenCodex) {
+  function showSidebarSearchResults(wrapEl, filterOptions) {
     const resultsEl = getSidebarSearchResultsEl();
-    renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems, includeBrokenCodex);
+    renderSidebarSearchResults(resultsEl, filterOptions);
 
     if (sidebarSearchQuery.length < SIDEBAR_SEARCH_MIN_LENGTH) {
       resultsEl.classList.remove("visible");
@@ -193,18 +239,17 @@ WF.render = (function () {
     resultsEl.classList.add("visible");
   }
 
-  function renderSidebarSearchResults(resultsEl, includeFounder, includePvpItems, includeBrokenCodex) {
+  function renderSidebarSearchResults(resultsEl, filterOptions) {
     resultsEl.textContent = "";
     const progress = WF.storage.load();
 
     const query = sidebarSearchQuery.toLowerCase();
     if (query.length < SIDEBAR_SEARCH_MIN_LENGTH) return;
 
-    const allMatches = WF.data.filter((item) => 
-    (includeFounder || !item.founder) && 
-    (includePvpItems || !item.conclave) && 
-    (includeBrokenCodex || !item.brokenCodex) && 
-    item.display_name.en.toLowerCase().includes(query));
+    const excludedFlags = getExcludedFlags(filterOptions);
+    const allMatches = WF.data.filter((item) =>
+      !excludedFlags.some((flag) => item[flag]) &&
+      item.display_name.en.toLowerCase().includes(query));
     const matches = allMatches.slice(0, SIDEBAR_SEARCH_MAX_RESULTS);
 
     if (matches.length === 0) {
@@ -268,7 +313,7 @@ WF.render = (function () {
     }
   }
 
-  function buildSidebarSearch(container, includeFounder, includePvpItems, includeBrokenCodex) {
+  function buildSidebarSearch(container, filterOptions) {
     const wrap = document.createElement("div");
     wrap.classList.add("search-wrap");
     wrap.classList.add("search-wrap-padding");
@@ -294,11 +339,11 @@ WF.render = (function () {
       input.value = "";
       clearBtn.style.display = "none";
       input.focus();
-      showSidebarSearchResults(wrap, includeFounder, includePvpItems, includeBrokenCodex);
+      showSidebarSearchResults(wrap, filterOptions);
     });
 
     input.addEventListener("focus", () => {
-      showSidebarSearchResults(wrap, includeFounder, includePvpItems, includeBrokenCodex);
+      showSidebarSearchResults(wrap, filterOptions);
     });
 
     input.addEventListener("blur", () => {
@@ -311,7 +356,7 @@ WF.render = (function () {
 
       clearTimeout(sidebarSearchDebounceTimer);
       sidebarSearchDebounceTimer = setTimeout(() => {
-        showSidebarSearchResults(wrap, includeFounder, includePvpItems, includeBrokenCodex);
+        showSidebarSearchResults(wrap, filterOptions);
       }, SEARCH_DEBOUNCE_MS);
     });
 
@@ -330,7 +375,7 @@ WF.render = (function () {
     return sidebarSearchMountEl;
   }
 
-  function buildSidebar(types, progress, includeFounder, includePvpItems, includeBrokenCodex) {
+  function buildSidebar(types, progress, filterOptions) {
     const container = document.getElementById("sidebar-groups");
     if (!container) return;
     container.textContent = "";
@@ -338,7 +383,7 @@ WF.render = (function () {
     const searchMount = getSidebarSearchMountEl();
     if (searchMount) {
       searchMount.textContent = "";
-      buildSidebarSearch(searchMount, includeFounder, includePvpItems, includeBrokenCodex);
+      buildSidebarSearch(searchMount, filterOptions);
     }
 
     const availableSet = new Set(types);
@@ -363,7 +408,7 @@ WF.render = (function () {
 
       groupTypes.forEach((category) => {
         categorizedTypes.add(category);
-        buildSidebarItem(groupEl, category, progress, includeFounder, includePvpItems, includeBrokenCodex);
+        buildSidebarItem(groupEl, category, progress, filterOptions);
       });
 
       (group.subgroups || []).forEach((subgroup) => {
@@ -380,7 +425,7 @@ WF.render = (function () {
 
         subTypes.forEach((category) => {
           categorizedTypes.add(category);
-          buildSidebarItem(subEl, category, progress, includeFounder, includePvpItems, includeBrokenCodex);
+          buildSidebarItem(subEl, category, progress, filterOptions);
         });
 
         groupEl.appendChild(subEl);
@@ -399,7 +444,7 @@ WF.render = (function () {
       label.textContent = "Other";
       groupEl.appendChild(label);
 
-      uncategorized.forEach((category) => buildSidebarItem(groupEl, category, progress, includeFounder, includePvpItems, includeBrokenCodex));
+      uncategorized.forEach((category) => buildSidebarItem(groupEl, category, progress, filterOptions));
       fragment.appendChild(groupEl);
     }
 
@@ -436,10 +481,9 @@ WF.render = (function () {
   }
 
   function buildFilterRow(container, Options, currentValue, onSelect, progress, fieldName, existencePool) {
-    if (!Options) return;
+    if (!Options || !(container instanceof Element)) return;
 
     const options = Object.values(Options);
-
     if (options.length === 0) return;
 
     const row = document.createElement("div");
@@ -448,27 +492,45 @@ WF.render = (function () {
 
     const values = [all, ...options, todo];
     values.forEach((value) => {
-      const subset = value === all ? existencePool : existencePool.filter((item) => matchesFilterValue(item[fieldName], value));
-      if (subset.length === 0) return;
+      const subset = value === all
+        ? existencePool
+        : existencePool.filter((item) => matchesFilterValue(item[fieldName], value));
+      if (!Array.isArray(subset) || subset.length === 0) return;
 
       const percent = computePercent(subset, progress);
 
       const pill = document.createElement("button");
+      pill.type = "button";
       pill.className = "filter-pill" + (value === currentValue ? " active" : "");
       pill.dataset.field = fieldName;
-      pill.dataset.value = value;
+      pill.dataset.value = String(value);
       pill.textContent = `${value === all ? all : value} (${percent}%)`;
+
       pill.addEventListener("click", () => {
-        onSelect(value);
+        try {
+          onSelect(value);
+        } catch (error) {
+          console.error(`Failed to apply filter selection for "${fieldName}":`, error);
+          return;
+        }
 
         if (fieldName === "type") {
           preserveFilterScroll(renderAll);
           return;
         }
 
-        row.querySelectorAll(".filter-pill").forEach((p) => p.classList.toggle("active", p.dataset.value === value));
+        // Rebuild static filter rows for dependent filters (e.g., showIf) before updating the item list.
+        if (typeof renderStatic === "function") {
+          const filterOptions = typeof getDataFilterOptions === "function" ? getDataFilterOptions() : undefined;
+          const { typeBase, filters } = getTypeBaseAndFilters(filterOptions);
+          preserveFilterScroll(() => renderStatic(progress, typeBase, filters));
+        } else {
+          row.querySelectorAll(".filter-pill").forEach((p) => p.classList.toggle("active", p.dataset.value === String(value)));
+        }
+
         renderUpdate();
       });
+
       row.appendChild(pill);
     });
 
@@ -505,9 +567,6 @@ WF.render = (function () {
 
   function updateUIFast(currentPoolItems) {
     const progress = WF.storage.load();
-    const includeFounder = WF.options.load().includeFounderItems;
-    const includePvpItems = WF.options.load().includePvpItems;
-    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
 
     const total = currentPoolItems.length;
     let owned = 0;
@@ -521,7 +580,7 @@ WF.render = (function () {
     if (label) label.textContent = `${formatNumber(owned)} / ${formatNumber(total)} (${percent}%)`;
     if (fill) fill.style.width = `${percent}%`;
 
-    const { typeBase } = getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex);
+    const { typeBase } = getTypeBaseAndFilters();
 
     const activeNav = document.querySelector(`.nav-item[data-category="${activeCategory}"]`);
     if (activeNav) {
@@ -655,8 +714,10 @@ WF.render = (function () {
   window.addEventListener("wf:undo-changed", refreshUndoButton);
 
   function buildHelpButton(container) {
-    const categoryInfo = WF.CATEGORY[activeCategory];
-    const description = categoryInfo && categoryInfo.description;
+    if (!(container instanceof Element)) return;
+
+    const categoryInfo = WF?.CATEGORY?.[activeCategory];
+    const description = categoryInfo?.description;
     if (!description) return;
 
     const wrap = document.createElement("div");
@@ -665,17 +726,61 @@ WF.render = (function () {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "category-help-btn";
-    btn.textContent = categoryInfo.label + " ?";
-    btn.setAttribute("aria-label", `${btn.textContent} - about this category`); // Must contain the visible text
-    btn.addEventListener("click", (event) => {
-      event.stopPropagation();
-      wrap.classList.toggle("open");
-    });
+    btn.textContent = `${categoryInfo.label} ?`;
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", `${btn.textContent} - about this category`);
 
     const tooltip = document.createElement("div");
     tooltip.className = "category-help-tooltip";
     tooltip.setAttribute("role", "tooltip");
     tooltip.textContent = description;
+
+    const setOpen = (isOpen) => {
+      const next = Boolean(isOpen);
+      wrap.classList.toggle("open", next);
+      btn.setAttribute("aria-expanded", String(next));
+    };
+
+    // Stop propagation on pointerdown/click so outside dismissals do not race with toggle or hit elements underneath.
+    const stopBubble = (event) => {
+      event.stopPropagation();
+    };
+
+    btn.addEventListener("pointerdown", stopBubble);
+    btn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(!wrap.classList.contains("open"));
+    });
+
+    tooltip.addEventListener("pointerdown", stopBubble);
+    tooltip.addEventListener("click", stopBubble);
+
+    // Close on outside click/tap and Escape key while keeping a single document-level listener.
+    if (!document.documentElement.dataset.categoryHelpDismissBound) {
+      document.documentElement.dataset.categoryHelpDismissBound = "1";
+
+      const closeAllHelpTooltips = (event) => {
+        const target = event?.target instanceof Element ? event.target : null;
+        document.querySelectorAll(".category-help.open").forEach((openWrap) => {
+          if (target && openWrap.contains(target)) return;
+          openWrap.classList.remove("open");
+          const openBtn = openWrap.querySelector(".category-help-btn");
+          if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+        });
+      };
+
+      document.addEventListener("pointerdown", closeAllHelpTooltips, true);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          document.querySelectorAll(".category-help.open").forEach((openWrap) => {
+            openWrap.classList.remove("open");
+            const openBtn = openWrap.querySelector(".category-help-btn");
+            if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+          });
+        }
+      });
+    }
 
     wrap.append(btn, tooltip);
     container.appendChild(wrap);
@@ -749,15 +854,31 @@ WF.render = (function () {
   function appendBadges(row, item) {
     if (!row || !item) return;
 
-    const normalizedItem = { ...item, masteryXp: Number(item.mastery_xp) || null };
-    const activeBadges = ITEM_BADGES.filter((badge) => normalizedItem[badge.key]);
-    if (activeBadges.length === 0) return;
+    const parsedMasteryXp = Number(item.mastery_xp);
+    const normalizedItem = {
+      ...item,
+      masteryXp: Number.isFinite(parsedMasteryXp) && parsedMasteryXp > 0 ? parsedMasteryXp : null,
+    };
+
+    const matchedBadges = ITEM_BADGES.filter((badge) => Boolean(normalizedItem[badge.key]));
+    if (matchedBadges.length === 0) return;
+
+    const activeBadgeTexts = new Set(matchedBadges.map((badge) => badge.text));
+    const visibleBadges = matchedBadges.filter(
+      (badge) => !(badge.excludedBy && activeBadgeTexts.has(badge.excludedBy))
+    );
+    if (visibleBadges.length === 0) return;
 
     const spanInfos = document.createElement("span");
     spanInfos.className = "item-infos";
-    
-    activeBadges.forEach((badge) => {
-      spanInfos.append(createInfoBadge(badge.text, badge.tooltip(normalizedItem)));
+
+    visibleBadges.forEach((badge) => {
+      try {
+        const tooltipText = typeof badge.tooltip === "function" ? badge.tooltip(normalizedItem) : "";
+        spanInfos.append(createInfoBadge(badge.text, tooltipText));
+      } catch (error) {
+        console.error(`Failed to render badge "${badge.text}":`, error);
+      }
     });
 
     row.appendChild(spanInfos);
@@ -926,6 +1047,7 @@ WF.render = (function () {
 
   function renderStatic(progress, typeBase, filters) {
     const zone = document.getElementById("wf-filters-zone");
+    if (!(zone instanceof Element)) return;
     zone.textContent = "";
 
     function getAncestorPool(fieldName) {
@@ -934,23 +1056,25 @@ WF.render = (function () {
       return typeBase.filter((item) => matchesFilterValue(item.type, activeType));
     }
 
-    buildFilterRow(zone, Object.values(WF.TYPES[activeCategory] || {}), activeType, (value) => { activeType = value; activeFilter = {}; }, progress, "type", getAncestorPool("type"));
+    buildFilterRow(zone, Object.values(WF.TYPES[activeCategory] || {}), activeType, (value) => { activeType = value; activeFilter = {}; }, progress, "type", getAncestorPool("type") );
 
     filters.forEach((filter) => {
-      const options = filter.optionsBySubtype ? filter.optionsBySubtype[activeType] || null : filter.options;
-      if (!options) return;
+      const options = filter.optionsBySubtype ? filter.optionsBySubtype[activeType] ?? null : filter.options;
+      if (!options) {
+        delete activeFilter[filter.field];
+        return;
+      }
 
       if (filter.showIf) {
-        const dependValue = activeFilter[filter.showIf.field] || all;
-        const matches = dependValue === filter.showIf.value || dependValue === all;
-        if (!matches) {
-          activeFilter[filter.field] = all;
+        const dependValue = activeFilter[filter.showIf.field];
+        if (dependValue !== filter.showIf.value) {
+          delete activeFilter[filter.field];
           return;
         }
       }
 
       const currentValue = activeFilter[filter.field] || all;
-      buildFilterRow(zone, options, currentValue, (value) => { activeFilter[filter.field] = value; }, progress, filter.field, getAncestorPool(filter.field));
+      buildFilterRow( zone, options, currentValue, (value) => { activeFilter[filter.field] = value; }, progress, filter.field, getAncestorPool(filter.field) );
     });
   }
 
@@ -981,25 +1105,26 @@ WF.render = (function () {
   }
 
   function renderUpdate() {
-    const includeFounder = WF.options.load().includeFounderItems;
-    const includePvpItems = WF.options.load().includePvpItems;
-    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
+    const filterOptions = getDataFilterOptions();
 
-    const progress = WF.storage.load();
-    const { typeBase, filters } = getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex);
-    renderDynamic(progress, typeBase, filters);
-    WF.uiState.save({ activeCategory, activeType, activeFilter });
+    try {
+      const progress = WF.storage.load();
+      const { typeBase, filters } = getTypeBaseAndFilters(filterOptions);
+      renderDynamic(progress, typeBase, filters);
+      WF.uiState.save({ activeCategory, activeType, activeFilter });
+    } catch (error) {
+      console.error("Failed to update render state:", error);
+    }
   }
 
   function renderAll() {
     const root = document.getElementById("app");
+    if (!(root instanceof Element)) return;
+
     initDelegatedEvents(root);
 
-    const includeFounder = WF.options.load().includeFounderItems;
-    const includePvpItems = WF.options.load().includePvpItems;
-    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
-
-    const types = availableCategories(includeFounder, includePvpItems, includeBrokenCodex);
+    const filterOptions = getDataFilterOptions();
+    const types = availableCategories(filterOptions);
 
     if (types.length === 0) {
       root.textContent = "";
@@ -1017,7 +1142,7 @@ WF.render = (function () {
 
     if (activeCategory === null || !types.includes(activeCategory)) activeCategory = WF.DEFAUT_ACTIVE_TAB;
 
-    const { typeBase, filters } = getTypeBaseAndFilters(includeFounder, includePvpItems, includeBrokenCodex);
+    const { typeBase, filters } = getTypeBaseAndFilters(filterOptions);
 
     const validTypes = new Set([all, ...Object.values(WF.TYPES[activeCategory] || {}), todo]);
     if (!validTypes.has(activeType)) {
@@ -1037,7 +1162,7 @@ WF.render = (function () {
     });
     activeFilter = sanitizedFilter;
 
-    buildSidebar(types, progress, includeFounder, includePvpItems, includeBrokenCodex);
+    buildSidebar(types, progress, filterOptions);
     renderStatic(progress, typeBase, filters);
     renderDynamic(progress, typeBase, filters);
 
@@ -1046,11 +1171,8 @@ WF.render = (function () {
 
   function getCategoryStats(category) {
     const progress = WF.storage.load();
-    const includeFounder = WF.options.load().includeFounderItems;
-    const includePvpItems = WF.options.load().includePvpItems;
-    const includeBrokenCodex = WF.options.load().includeBrokenCodex;
 
-    const items = itemsOfCategory(category, includeFounder, includePvpItems, includeBrokenCodex);
+    const items = itemsOfCategory(category);
     let owned = 0;
     for (let i = 0; i < items.length; i++) {
       if (progress[items[i].item_name]) owned++;

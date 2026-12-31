@@ -61,12 +61,12 @@
 					<button id="btn-sidebar-toggle" class="sidebar-toggle-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">&#9776;</button>
 					<h1>Warframe Completion Tracker</h1>
 					<div class="btn-group">
-						<button id="btn-update-toggle"	class="info-toggle-btn hidden" aria-label="Open update" >[&#x2B07;]</button>
-						<button id="btn-stats-share"		class="info-toggle-btn" aria-label="Share stats"	 >[&#x21AA;] SHARE</button>
-						<button id="btn-sync-toggle"		class="info-toggle-btn" aria-label="Open sync"	 >[&#9823;] SYNC</button>
-						<button id="btn-stats-toggle"	 class="info-toggle-btn" aria-label="Open stats"	>[&gt;&gt;] STATS</button>
-						<button id="btn-info-toggle"		class="info-toggle-btn" aria-label="Open news"	 >[?] NEWS</button>
-						<button id="btn-options-toggle" class="info-toggle-btn" aria-label="Open options">[&#9881;] OPTIONS</button>
+						<button id="btn-update-toggle" class="info-toggle-btn hidden" aria-label="Open update" >[&#x2B07;]</button>
+						<button id="btn-share-toggle" class="info-toggle-btn" aria-label="Share stats" >[&#x21AA;] SHARE</button>
+						<button id="btn-sync-toggle" class="info-toggle-btn" aria-label="Open sync" >[&#9823;] SYNC</button>
+						<button id="btn-stats-toggle" class="info-toggle-btn" aria-label="Open stats" >[&gt;&gt;] STATS</button>
+						<button id="btn-info-toggle" class="info-toggle-btn" aria-label="Open news" >[?] NEWS</button>
+						<button id="btn-options-toggle" class="info-toggle-btn" aria-label="Open options" >[&#9881;] OPTIONS</button>
 					</div>
 				</div>
 				<div id="mastery-bar" class="mastery-bar">
@@ -194,18 +194,18 @@
 				<button id="btn-stats-close" class="info-close-btn" aria-label="Close stats">&times;</button>
 			</div>
 			<div class="info-modal-body">
-				<div class="stats-tabs" role="tablist">
-					<button type="button" id="stats-tab-mastery" class="stats-tab active" data-tab="mastery" role="tab" aria-selected="true" aria-controls="stats-panel-mastery">Mastery Breakdown</button>
-					<button type="button" id="stats-tab-progression" class="stats-tab" data-tab="progression" role="tab" aria-selected="false" aria-controls="stats-panel-progression">Progression</button>
-					<button type="button" id="stats-tab-endospent" class="stats-tab" data-tab="endospent" role="tab" aria-selected="false" aria-controls="stats-panel-endospent">Endo</button>
+				<div class="tabs-container" role="tablist">
+					<button type="button" id="tab-stats-mastery" class="tab active" data-tab="mastery" role="tab" aria-selected="true" aria-controls="panel-stats-mastery">Mastery Breakdown</button>
+					<button type="button" id="tab-stats-progression" class="tab" data-tab="progression" role="tab" aria-selected="false" aria-controls="panel-stats-progression">Progression</button>
+					<button type="button" id="tab-stats-endospent" class="tab" data-tab="endospent" role="tab" aria-selected="false" aria-controls="panel-stats-endospent">Endo</button>
 				</div>
-				<div id="stats-panel-mastery" class="stats-panel active" role="tabpanel" aria-labelledby="stats-tab-mastery" tabindex="0">
+				<div id="panel-stats-mastery" class="panel active" role="tabpanel" aria-labelledby="tab-stats-mastery" tabindex="0">
 					<div id="mastery-breakdown" class="mastery-breakdown"></div>
 				</div>
-				<div id="stats-panel-progression" class="stats-panel" role="tabpanel" aria-labelledby="stats-tab-progression" tabindex="0">
+				<div id="panel-stats-progression" class="panel" role="tabpanel" aria-labelledby="tab-stats-progression" tabindex="0">
 					<table id="stats-table" class="stats-table"></table>
 				</div>
-				<div id="stats-panel-endospent" class="stats-panel" role="tabpanel" aria-labelledby="stats-tab-endospent" tabindex="0">
+				<div id="panel-stats-endospent" class="panel" role="tabpanel" aria-labelledby="tab-stats-endospent" tabindex="0">
 					<table id="endo-spent" class="stats-table"></table>
 				</div>
 			</div>
@@ -218,40 +218,68 @@
 				<button id="btn-options-close" class="info-close-btn" aria-label="Close options">&times;</button>
 			</div>
 			<div class="info-modal-body">
-				<h3>Settings</h3>
-				<div class="option_line">
-					<label class="option-row">
-						<input type="checkbox" id="opt-include-options-in-export">
-						<span>Save options when exporting</span>
-					</label>
-				</div>
-				<div class="option_line">
-					<label class="option-row">
-						<input type="checkbox" id="opt-include-synckey-in-export">
-						<span>Include the SYNC secret key in the export file</span>
-					</label>
-				</div>
-				<div class="option_line">
-					<label class="option-row">
-						<input type="checkbox" id="opt-include-founder-pack-exclusive">
-						<span>Add Founder exclusive items</span>
-					</label>
-					<button type="button" id="opt-show-founder-items" class="item-info-btn">Show item list</button>
-				</div>
-				<div class="option_line">
-					<label class="option-row">
-						<input type="checkbox" id="opt-include-pvp-mods">
-						<span>Add Conclave items</span>
-					</label>
-					<button type="button" id="opt-show-conclave-items" class="item-info-btn">Show item list</button>
-				</div>
-				<div class="option_line">
-					<label class="option-row">
-						<input type="checkbox" id="opt-include-broken-codex">
-						<span>Add Broken Codex</span>
-					</label>
-					<button type="button" id="opt-show-broken-codex" class="item-info-btn">Show item list</button>
-				</div>
+				<section>
+					<h3>Content management</h3>
+					<ul id="info-changelog-list">
+						<div class="option_line">
+							<label class="option-row">
+								<input type="checkbox" id="opt-include-founder-pack-exclusive">
+								<span>Add founder exclusive items</span>
+							</label>
+							<button type="button" id="opt-show-founder-items" class="item-info-btn">Show item list</button>
+						</div>
+						<div class="option_line">
+							<label class="option-row">
+								<input type="checkbox" id="opt-include-pvp-mods">
+								<span>Add conclave items</span>
+							</label>
+							<button type="button" id="opt-show-conclave-items" class="item-info-btn">Show item list</button>
+						</div>
+						<div class="option_line">
+							<label class="option-row">
+								<input type="checkbox" id="opt-include-trial">
+								<span>Add trial items (retired)</span>
+							</label>
+							<button type="button" id="opt-show-trial" class="item-info-btn">Show item list</button>
+						</div>
+						<div class="option_line">
+							<label class="option-row">
+								<input type="checkbox" id="opt-include-skull">
+								<span>Add skull items (old event)</span>
+							</label>
+							<button type="button" id="opt-show-skull" class="item-info-btn">Show item list</button>
+						</div>
+						<div class="option_line">
+							<label class="option-row">
+								<input type="checkbox" id="opt-include-arcane-helmet">
+								<span>Add arcane helmet items (retired)</span>
+							</label>
+							<button type="button" id="opt-show-arcane-helmet" class="item-info-btn">Show item list</button>
+						</div>
+						<div class="option_line">
+							<label class="option-row">
+								<input type="checkbox" id="opt-include-broken-codex">
+								<span>Add broken codex items</span>
+							</label>
+							<button type="button" id="opt-show-broken-codex" class="item-info-btn">Show item list</button>
+						</div>
+				</ul>
+				</section>
+				<section>
+					<h3>Settings</h3>
+					<div class="option_line">
+						<label class="option-row">
+							<input type="checkbox" id="opt-include-options-in-export">
+							<span>Save options when exporting</span>
+						</label>
+					</div>
+					<div class="option_line">
+						<label class="option-row">
+							<input type="checkbox" id="opt-include-synckey-in-export">
+							<span>Include the SYNC secret key in the export file</span>
+						</label>
+					</div>
+				</section>
 				<section>
 					<h3>Data Management</h3>
 					<div class="toolbar">
@@ -348,10 +376,15 @@
 				<button id="btn-import-api-close" class="info-close-btn" aria-label="Close list">&times;</button>
 			</div>
 			<div class="info-modal-body">
-				<div>
+				<div class="tabs-container" role="tablist">
+					<button type="button" id="tab-merge-methodology" class="tab active" data-tab="methodology" role="tab" aria-selected="true" aria-controls="panel-merge-methodology">Methodology</button>
+					<button type="button" id="tab-merge-list" class="tab" data-tab="list" role="tab" aria-selected="false" aria-controls="panel-merge-list">What's merged</button>
+				</div>
+				<div id="panel-merge-methodology" class="panel active" role="tabpanel" aria-labelledby="tab-merge-methodology" tabindex="0">
 					<p class="alert">Only work for PC users (and may disappear in the near future) :'(</p>
+					<p>You can do as many merges as you want; it deletes nothing.</p>
 					<p>You can retreive some informations from your public profile to save time. Unfornulately it is NOT an One step process.</p>
-					<p>The process will be similar as <a href="https://browse.wf/profile" target="_blank">browse.wf/profile</a>, by following the steps below you will be able to download your public data and merge your records.</p>
+					<p>You can follow the process from <a href="https://browse.wf/profile" target="_blank">browse.wf/profile</a>, to either get your ACCOUNTID or your save.</p>
 					<p class="alert">DO NOT TRY RANDOM ACCOUNT IDs OR YOU WILL BE IP BANNED FOR A FEW HOURS AFTER A FEW WRONG TRIES, MEANING YOU WILL NOT BE ABLE TO LOG IN TO WARFRAME (I tried ... your account will not be banned)</p>
 					<p>Step 1 - get your <b>ACCOUNTID</b> (Update 45):</p>
 					<ul>
@@ -375,10 +408,23 @@
 						<button type="button" id="btn-import-api-read" class="toolbar-btn-main" aria-label="Read profile file">START MERGE</button>
 					</form>
 				</div>
+				<div id="panel-merge-list" class="panel" role="tabpanel" aria-labelledby="tab-merge-list" tabindex="0">
+					<p>Some content might be unlocked but not visible; if so, visit the OPTIONS and enable what you need in the CONTENT MANAGEMENT.</p>
+					<ul>
+						<li><p>Challenges</p></li>
+						<li><p>Equipments (except for level 40 items, because the number of Forma is not present)</p></li>
+						<li><p>Nodes & Junctions (descendia might not work, because the node is reset every week)</p></li>
+						<li><p>Honorias (except for the ones bought, because they are not present)</p></li>
+						<li><p>Codex (some may be missing because they're not mapped yet or the number of scan required has changed)</p></li>
+						<li><p>Mastery slates</p></li>
+						<li><p>Ante challenges</p></li>
+						<li><p>Railjack & Drifter intrinsics</p></li>
+					</ul>
+				</div>
 			</div>
 		</div>
 	</div>
-<div id="share-overlay" class="info-overlay">
+	<div id="share-overlay" class="info-overlay">
 		<div class="info-modal share-modal">
 			<div class="info-modal-header">
 				<h2>[&#x21AA;] Share</h2>
@@ -436,7 +482,7 @@
 
 		WF.loadSync = function () {
 			if (window.location.protocol === "file:" && !(navigator.onLine === false)) return Promise.resolve(null);
-			syncPromise ??= import("./js/min/sync.min.js?v=" + Date.now()) // hum, I had some issues with the cache
+			syncPromise ??= import("./js/min/sync.min.js?v=" + WF.WCT_VERSION) // hum, I had some issues with the cache
 				.then(() => window.WF.sync || null)
 				.catch((err) => {
 					syncPromise = null; // Allow a retry once the connection is back

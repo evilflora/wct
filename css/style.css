@@ -250,6 +250,7 @@ ul {
 	font-size: 13px;
 	line-height: 1;
 	padding: 0 8px;
+	touch-action: manipulation;
 	transition: border-color 0.15s, color 0.15s;
 }
 
@@ -260,11 +261,11 @@ ul {
 	cursor: help;
 }
 
+/* Use fixed viewport positioning (or CSS anchor positioning where supported) to escape overflow clipping. */
 .category-help-tooltip {
 	display: none;
-	position: absolute;
-	bottom: calc(100% + 8px);
-	width: 240px;
+	position: fixed;
+	width: min(240px, calc(100vw - 24px));
 	background: var(--panel);
 	border: 1px solid var(--border);
 	font-size: 12px;
@@ -272,6 +273,7 @@ ul {
 	padding: 10px 12px;
 	z-index: var(--z-sticky);
 	pointer-events: none;
+	margin-top: 8px;
 }
 
 .category-help:hover .category-help-tooltip,
@@ -286,6 +288,7 @@ ul {
 	font-size: 0.75rem;
 	cursor: pointer;
 	padding: 4px;
+	margin-left: auto;
 }
 
 .item-info-btn:hover {
@@ -727,13 +730,13 @@ ul {
 
 .info-toggle-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
 
-.stats-tabs {
+.tabs-container {
 	display: flex;
 	border-bottom: 1px solid var(--border);
 	margin-bottom: 16px;
 }
 
-.stats-tab {
+.tab {
 	border-bottom: 2px solid transparent;
 	opacity: 0.6;
 	font-weight: 700;
@@ -744,16 +747,16 @@ ul {
 	transition: border-color 0.15s, opacity 0.15s;
 }
 
-.stats-tab:hover { opacity: 1; }
+.tab { opacity: 1; }
 
-.stats-tab.active {
+.tab.active {
 	border-bottom-color: var(--accent-color);
 	color: var(--accent-color);
 	opacity: 1;
 }
 
-.stats-panel { display: none; }
-.stats-panel.active {
+.panel { display: none; }
+.panel.active {
 	display: block;
 	flex: 1;
 	min-height: 0;
@@ -772,8 +775,6 @@ ul {
 	align-items: baseline;
 	gap: 10px;
 }
-
-.breakdown-item .item-info-btn { margin-left: auto; }
 
 .breakdown-value {
 	font-size: 14px;
@@ -892,7 +893,10 @@ ul {
 }
 
 .option_line {
-	margin-bottom: 12px;
+	margin-bottom: 8px;
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
 }
 
 .info-modal-body section:last-child { margin-bottom: 0; }
@@ -1067,7 +1071,6 @@ ul {
 }
 
 .changelog-entry-header .item-info-btn {
-	margin-left: auto;
 	margin-right: 4px;
 }
 
@@ -1317,4 +1320,8 @@ ul {
 	-webkit-user-drag: none;
 	user-select: none;
 	pointer-events: auto;
+}
+
+label > span {
+	font-size: 13px;
 }

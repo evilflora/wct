@@ -6,10 +6,13 @@ WF.options = (function () {
   const DEFAULTS = {
     includeOptionsInExport: false,
     includeSyncKeyInExport: false,
-    includeFounderItems: false,
-    includePvpItems: false,
-    includeBrokenCodex: false,
-    syncKey: null,
+    includeFounderItems:    false,
+    includePvpItems:        false,
+    includeTrialItems:      false,
+    includeSkullItems:      false,
+    includeOldArcaneItems:  false,
+    includeBrokenCodex:     false,
+    syncKey:                null,
   };
 
   let _cache = null;

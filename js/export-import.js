@@ -123,6 +123,25 @@ WF.exportImport = (function () {
     }
   }
 
+  function resolveLevel(currentLevel) {
+    const numericLevel = Number(currentLevel);
+    if (!Number.isFinite(numericLevel) || numericLevel < 1) return [];
+
+    const maxLevel = Math.floor(numericLevel);
+    const trophyPrefix = "/Lotus/Types/Items/ShipDecos/MasteryTrophies/Rank";
+    const wantedNames = new Set();
+
+    for (let level = 1; level <= maxLevel; level++) {
+      const paddedLevel = String(level).padStart(2, "0");
+      wantedNames.add(`${trophyPrefix}${paddedLevel}Trophy`);
+    }
+
+    const dataset = Array.isArray(WF?.data) ? WF.data : [];
+    if (dataset.length === 0) return [];
+
+    return dataset.filter((item) => typeof item?.item_name === "string" && wantedNames.has(item.item_name));
+  }
+
   function resolveSkillItems(playerSkills) {
     if (!playerSkills || typeof playerSkills !== "object") return [];
 
@@ -222,7 +241,7 @@ WF.exportImport = (function () {
     });
   }
 
-  function resolveMissionItems(missions) {
+  function resolveMissionItems(missions) { // add trophies for planet completed ?
     if (!Array.isArray(missions)) return [];
 
     const wantedNames = new Set();
@@ -303,6 +322,7 @@ WF.exportImport = (function () {
       ...resolveMissionItems(profile.Missions),
       ...resolveHonoriaItems(profile.ChallengeProgress),
       ...resolveCodexScans(data?.Stats?.Scans),
+      ...resolveLevel(profile.PlayerLevel),
     ].filter((item, index, all) => !progress[item.item_name] && all.indexOf(item) === index); // Skip owned and duplicates
     pendingMerge = { items };
     window.dispatchEvent(new CustomEvent("wf:profile-merge-ready", { detail: { items } }));
